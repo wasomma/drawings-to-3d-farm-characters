@@ -1,22 +1,8 @@
 # drawings-to-3d-farm-characters
 
-Fourteen crayon drawings turned into 3D characters who parade around a picture-book farm. They walk, roll, do tricks, stop for Gaytime ice creams, and have a band playing nursery tunes. The Cricket button turns the farm into an Australian cricket oval.
+Fourteen crayon drawings turned into 3D characters who live in a small picture-book Australian neighbourhood. They wander between homes, shops, a playground, a duck pond and the farm on the edge of town, and stop to say g'day when they meet. Kangaroos, wallabies, magpies and koalas live there too.
 
-| Character | At the cricket |
-| --- | --- |
-| The bird, Big shoes | Batters |
-| The robot | Bowler |
-| Big teeth | Wicketkeeper |
-| Sleepy | First slip |
-| Troll | Point |
-| Noodles | Cover |
-| Wheels | Mid-off |
-| Heart head | Mid-on |
-| Muscles | Mid-wicket |
-| One eye | Square leg |
-| Skater | Fine leg |
-| Flippers | Deep mid-wicket |
-| Santa hat | Umpire |
+On the village green a five-a-side cricket match goes on all day. The robot bowls, the bird and Big shoes take turns to bat, and three others field. A ball caught on the full is out, a ball that rolls to a fielder is stopped, and anything over the rope scores four or six. After three wickets everyone has a tea break, then a new side comes on.
 
 Play it at https://wasomma.github.io/drawings-to-3d-farm-characters/
 
@@ -39,14 +25,15 @@ This writes `index.html`, one self-contained page. Open it in a browser. It load
 | `src/2c-newcomers.js` | Heart head, Big teeth and Flippers |
 | `src/2d-latecomers.js` | Santa hat, Muscles, Sleepy and the Troll |
 | `src/2e-lastfour.js` | Skater, One eye, Noodles and Wheels |
-| `src/3-farm.js` | Land, sky, buildings, plants and animals |
-| `src/3c-cricket.js` | The cricket oval, its spectators, and the bowling and batting |
+| `src/3-town.js` | The street plan, land, sky, homes, shops, playground, pond, farm and plants |
+| `src/3d-wildlife.js` | Kangaroos, wallabies, magpies, koalas and the farm animals |
+| `src/3c-cricket.js` | The green, the scoreboard, and the five-a-side match |
 | `src/3b-music.js` | The nursery tunes and the instruments that play them |
-| `src/4-story.js` | The parade, camera, controls and ice cream breaks |
+| `src/4-story.js` | Where everyone goes, greetings, camera, controls and ice cream breaks |
 | `src/*.jpg` | Cleaned-up drawings used on the buttons |
 
 `build.py` sets the order the scripts are joined in.
 
 ## Tests
 
-`npm install`, then `npx playwright install chromium`, then `npm test`. This clicks through the page and checks music, pausing, ice cream breaks, rejoining the parade, and cricket. `test/farm.mjs`, `test/chars.mjs`, `test/chars.sh`, `test/sheet.sh` and `test/cricket.sh` save screenshots to `test/out/`.
+`npm install`, then `npx playwright install chromium`, then `npm test`. This clicks through the page and checks music, pausing, ice cream breaks, sending people about, and the match. `node test/life.mjs 5` runs five minutes of town life without drawing it and reports greetings, visits, catches and anyone who got stuck. `test/look.sh`, `test/chars.mjs` and `test/chars.sh` save screenshots to `test/out/`.

@@ -35,8 +35,7 @@ const ramp = (() => { // soft picture-book shading in three flat steps
   const t = new THREE.DataTexture(new Uint8Array([120, 120, 175, 235, 235, 255, 255, 255]), 8, 1, THREE.RedFormat);
   t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
 })();
-const clock = { value: 0 }, oval = { value: 0 }; // oval: 1 while the middle of the farm is a cricket ground
-let cricketKit = false; const inner = []; // things inside the path, put away during cricket
+const clock = { value: 0 };
 
 function crayon({ grain = .55, sway = 0, side = THREE.FrontSide } = {}) {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side });
@@ -126,14 +125,14 @@ function inked(geo, { mat = MAT.solid, line = MAT.line, shadow = true, get = tru
   return m;
 }
 function crowd(geo, spots, { mat = MAT.solid, line = MAT.line, shadow = true, get = true } = {}) {
-  // Split into slices round the farm, so slices out of view cost nothing to draw.
+  // Split into slices round the town, so slices out of view cost nothing to draw.
   const out = new THREE.Group(), o = new THREE.Object3D(), slices = {};
-  for (const s of spots) { const r = Math.hypot(s.x, s.z), a = Math.atan2(s.z, s.x); (slices[Math.floor((a + Math.PI) / Math.PI * 4.99) + (r < 30 && r < pathR(a) + 3 ? 'in' : '')] ||= []).push(s); }
+  for (const s of spots) { const r = Math.hypot(s.x, s.z), a = Math.atan2(s.z, s.x); (slices[Math.floor((a + Math.PI) / Math.PI * 3.99) + (r < 62 ? 'in' : '')] ||= []).push(s); }
   for (const [k, spots] of Object.entries(slices)) for (const mt of [mat, line]) {
     if (!mt) continue;
     const im = new THREE.InstancedMesh(geo, mt, spots.length);
     spots.forEach((s, i) => { o.position.set(s.x, s.y, s.z); o.rotation.set(s.tx || 0, s.r || 0, 0); o.scale.setScalar(s.s || 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
-    im.castShadow = shadow && mt === mat; im.receiveShadow = get && mt === mat; im.computeBoundingSphere(); im.boundingSphere.radius += 1; out.add(im); if (!cricketKit && k.endsWith('in')) inner.push(im);
+    im.castShadow = shadow && mt === mat; im.receiveShadow = get && mt === mat; im.computeBoundingSphere(); im.boundingSphere.radius += 1; out.add(im);
   }
   return out;
 }
@@ -200,9 +199,10 @@ class Bendy {
     this.mesh = inked(g); this.mesh.frustumCulled = false; this.mesh.children[0].frustumCulled = false; parent.add(this.mesh);
     this.curve = new THREE.CatmullRomCurve3([], false, 'centripetal'); this.fresh = true;
     this.c = []; for (let i = 0; i < rings; i++) this.c.push(V());
+    this.round = []; for (let j = 0; j <= sides; j++) this.round.push(Math.cos(j / sides * Math.PI * 2), Math.sin(j / sides * Math.PI * 2));
   }
   set(pts) {
-    const { rings, sides, rad, c, pos, nor } = this, T = Bendy.T, N = Bendy.N, B = Bendy.B;
+    const { rings, sides, rad, c, pos, nor, round, flat: f } = this, P = pos.array, M = nor.array, T = Bendy.T, N = Bendy.N, B = Bendy.B;
     this.curve.points = pts;
     for (let i = 0; i < rings; i++) this.curve.getPoint(i / (rings - 1), c[i]);
     let len = 0;
@@ -212,16 +212,16 @@ class Bendy {
       N.copy(this.ref).addScaledVector(T, -this.ref.dot(T)).normalize(); B.crossVectors(N, T);
       const slope = (rad[Math.min(rings - 1, q + 1)] - rad[Math.max(0, q - 1)]) / span, r = tip ? .0001 : rad[q];
       if (i > 1 && i < rings + 1) len += c[q].distanceTo(c[q - 1]);
-      for (let j = 0; j <= sides; j++) {
-        const k = i * (sides + 1) + j, an = j / sides * Math.PI * 2, cs = Math.cos(an), sn = Math.sin(an), f = this.flat;
-        const dx = N.x * cs * f + B.x * sn, dy = N.y * cs * f + B.y * sn, dz = N.z * cs * f + B.z * sn;
-        pos.setXYZ(k, c[q].x + dx * r, c[q].y + dy * r, c[q].z + dz * r);
-        if (tip) { const s = i ? 1 : -1; nor.setXYZ(k, T.x * s, T.y * s, T.z * s); }
+      const { x: cx, y: cy, z: cz } = c[q], nx = N.x, ny = N.y, nz = N.z, bx = B.x, by = B.y, bz = B.z, tx = T.x, ty = T.y, tz = T.z;
+      for (let j = 0, o = i * (sides + 1) * 3; j <= sides; j++, o += 3) { // runs tens of thousands of times a frame, so it writes straight to the arrays
+        const cs = round[j * 2], sn = round[j * 2 + 1], cf = cs * f, cd = cs / f;
+        P[o] = cx + (nx * cf + bx * sn) * r; P[o + 1] = cy + (ny * cf + by * sn) * r; P[o + 2] = cz + (nz * cf + bz * sn) * r;
+        if (tip) { const s = i ? 1 : -1; M[o] = tx * s; M[o + 1] = ty * s; M[o + 2] = tz * s; }
         else {
-          const x = N.x * cs / f + B.x * sn - T.x * slope, y = N.y * cs / f + B.y * sn - T.y * slope, z = N.z * cs / f + B.z * sn - T.z * slope, L = Math.hypot(x, y, z) || 1;
-          nor.setXYZ(k, x / L, y / L, z / L);
+          const x = nx * cd + bx * sn - tx * slope, y = ny * cd + by * sn - ty * slope, z = nz * cd + bz * sn - tz * slope, L = Math.sqrt(x * x + y * y + z * z) || 1;
+          M[o] = x / L; M[o + 1] = y / L; M[o + 2] = z / L;
         }
-        if (this.fresh) this.cr.setXY(k, an * Math.max(.12, rad[q]), len);
+        if (this.fresh) this.cr.setXY(o / 3, j / sides * Math.PI * 2 * Math.max(.12, rad[q]), len);
       }
     }
     this.fresh = false; pos.needsUpdate = nor.needsUpdate = true; return this;
