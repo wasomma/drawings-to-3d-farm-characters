@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crayon farm parade</title>
+<meta name="claude:search" content="An interactive 3D picture-book scene. Three characters made from hand-drawn crayon sketches (a long-necked bird, a small worried person in enormous shoes, and a tall robot) walk a path around a sunny farm with a barn, windmill, pond, sheep and sunflowers. Follow each one, steer with arrow keys or taps, and tap them to see what they do. Nursery tunes play, and now and then everyone stops for a Gaytime ice cream. Works like a small toy or walking game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#bfe4ee;color:#26357f;font:700 18px/1.25 Gaegu,"Comic Sans MS","Chalkboard SE",cursive;overflow:hidden}
+#stage{position:relative;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header{position:absolute;inset:0 0 auto;padding:14px 18px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+h1{margin:0;font-size:clamp(32px,5vw,50px);line-height:.95;text-shadow:0 0 6px #fff,0 0 2px #fff,0 0 14px #fff}
+button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto;background:#fffdf6;border:2.5px solid #26357f;touch-action:manipulation}
+button:focus-visible{outline:4px solid #e06a22;outline-offset:3px}
+header div{display:flex;gap:8px}
+header button[aria-pressed=false]{background:#dfe6e6;color:#4d5878;text-decoration:line-through 3px}
+header button{min-height:44px;min-width:78px;padding:4px 14px;border-radius:15px 19px 13px 20px;white-space:nowrap}
+footer{position:absolute;inset:auto 0 0;padding:0 12px 14px;display:grid;justify-items:center;gap:8px;pointer-events:none}
+#tip{margin:0;padding:3px 14px;background:#fffdf6e8;border-radius:12px;text-align:center;text-wrap:balance}
+#cards{display:flex;gap:10px;align-items:flex-end;max-width:100%}
+#cards button{padding:6px 6px 4px;border-color:#fffdf6;border-radius:4px;width:104px;box-shadow:0 3px 0 #0002,0 6px 14px #1a3a4a44;transition:transform .18s}
+#cards button:nth-child(1){transform:rotate(-2deg)}#cards button:nth-child(2){transform:rotate(1.6deg)}#cards button:nth-child(3){transform:rotate(-1.2deg)}#cards button:nth-child(4){transform:rotate(2deg)}
+#cards button[aria-pressed=true]{border-color:#e06a22;transform:translateY(-8px)}
+#cards svg{display:block;width:100%;height:72px}#cards #treat{background:#ffe9b8;margin-left:8px;transform:rotate(-1.5deg)}#cards #treat:active{transform:scale(.94)}
+#cards img{display:block;width:100%;height:72px;object-fit:contain;pointer-events:none}
+#cards .all{display:flex;justify-content:center;align-items:center}#cards .all img{width:36%;margin-inline:-1px}
+#cards span{display:block;white-space:nowrap}
+#say{position:absolute;left:0;top:0;padding:4px 20px 6px;background:#fffdf6;border:3px solid;border-radius:26px 30px 24px 32px;font-size:clamp(26px,4vw,40px);line-height:1.1;white-space:nowrap;pointer-events:none;color:#26357f}
+#say[data-k=bird]{color:#c4540f}#say[data-k=shoes]{color:#4f7d1c}#say[hidden]{display:none}
+#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:26px;padding:24px;background:#bfe4ee}
+@media(max-width:560px){body{font-size:16px}#cards{gap:1.4vw}#cards button{padding:4px 2px 2px}#cards img{height:58px}#cards button{width:17.6vw;font-size:clamp(13px,3.9vw,16px)}#cards #treat{margin-left:0}#cards svg{height:58px}header{padding:12px}header button{min-width:0;padding:4px 8px}h1{font-size:28px}header div{gap:6px}}
+@media(max-height:480px){#tip{display:none}#cards img,#cards svg{height:42px}#cards button{width:84px}}
+@media(prefers-reduced-motion:reduce){#cards button{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <header><h1>Crayon farm</h1><div><button id="music" aria-pressed="false">Music</button><button id="sound" aria-pressed="true">Sounds</button><button id="pause">Pause</button></div></header>
+  <p id="say" hidden></p>
+  <footer>
+    <p id="tip">Tap a character to say hello. Tap the grass to send them there.</p>
+    <nav id="cards" aria-label="Who to follow">
+      <button data-k="all" aria-pressed="true"><div class="all"><img src="{{bird}}" alt=""><img src="{{shoes}}" alt=""><img src="{{robot}}" alt=""></div><span>Everyone</span></button>
+      <button data-k="bird" aria-pressed="false"><img src="{{bird}}" alt="Crayon drawing of a long-necked bird with two bodies"><span>The bird</span></button>
+      <button data-k="shoes" aria-pressed="false"><img src="{{shoes}}" alt="Crayon drawing of a tiny frowning person in giant shoes"><span>Big shoes</span></button>
+      <button data-k="robot" aria-pressed="false"><img src="{{robot}}" alt="Crayon drawing of a tall robot with long green legs"><span>The robot</span></button>
+      <button id="treat"><svg viewBox="0 0 72 72" aria-hidden="true"><g transform="rotate(12 36 36)" stroke="#6b3c1c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M32 50h8v17q-4 4-8 0z" fill="#f0d7a4"/><path d="M20 20Q20 5 36 5 41 5 45 8 41 14 47 17 46 23 52 24V52H20z" fill="#fff4d2"/><path d="M20 20Q20 5 36 5 38 5 39 6 35 15 42 20 41 28 52 30V53H20z" fill="#cf9140"/><path d="M27 17l3 2M34 13l-1 3M27 29l3-2M36 27l2 3M44 37l3-2M28 40l2 3M38 41l3-1M46 46l-3 1M31 48l3-1M25 47l1 1" fill="none" stroke="#8a5222"/></g></svg><span>Gaytime!</span></button>
+    </nav>
+  </footer>
+  <p id="wait">Getting the crayons out…</p>
+</main>
+<script type="module">
+let THREE;
+try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }
+catch { THREE = await import('https://unpkg.com/three@0.170.0/build/three.module.min.js').catch(() => null); }
+try {
+  if (!THREE) throw 0;
+{{code}}
+} catch (e) {
+  console.error(e);
+  const w = document.getElementById('wait') || document.getElementById('stage').appendChild(Object.assign(document.createElement('p'), { id: 'wait' }));
+  w.textContent = THREE ? 'This browser could not draw the 3D farm. Try a recent Chrome, Safari, Edge or Firefox.' : 'The 3D library did not load. Check the connection and reload.';
+}
+</script>
+</body>
+</html>

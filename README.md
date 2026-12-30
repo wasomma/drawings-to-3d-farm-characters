@@ -1,1 +1,30 @@
 # drawings-to-3d-farm-characters
+
+Three crayon drawings turned into 3D characters who parade around a picture-book farm: a long-necked bird with two bodies, a tiny person in enormous shoes, and a very tall robot. They walk, do tricks, stop for Gaytime ice creams, and have a band playing nursery tunes.
+
+## Build and open
+
+```
+python3 build.py
+```
+
+This writes `index.html`, one self-contained page. Open it in a browser. It loads three.js 0.170.0 from a CDN, so it needs an internet connection. The built page is not committed.
+
+## Files
+
+| File | What it holds |
+| --- | --- |
+| `src/page.html` | Page layout, styles and buttons |
+| `src/1-crayon.js` | Crayon materials, outlines, and the shape builders |
+| `src/2b-treat.js` | The ice cream and the timing of each bite |
+| `src/2-characters.js` | The bird, Big shoes and the robot, measured from the drawings |
+| `src/3-farm.js` | Land, sky, buildings, plants and animals |
+| `src/3b-music.js` | The nursery tunes and the instruments that play them |
+| `src/4-story.js` | The parade, camera, controls and ice cream breaks |
+| `src/*.jpg` | Cleaned-up drawings used on the buttons |
+
+`build.py` sets the order the scripts are joined in.
+
+## Tests
+
+`npm install`, then `npx playwright install chromium`, then `npm test`. This clicks through the page and checks music, pausing, ice cream breaks and rejoining the parade. `test/farm.mjs`, `test/chars.mjs` and `test/sheet.sh` save screenshots to `test/out/`.

@@ -1,0 +1,12 @@
+import {createRequire} from 'module';const require=createRequire(import.meta.url);const {chromium}=require('playwright');import fs from 'fs';
+const ROOT=new URL('../',import.meta.url).pathname,OUT=ROOT+'test/out/';fs.mkdirSync(OUT,{recursive:true});
+const T=fs.readFileSync(ROOT+'node_modules/three/build/three.module.min.js');
+const page=fs.readFileSync(ROOT+'index.html','utf8').replace('requestAnimationFrame(tick);\n\n} catch','renderer.render=()=>{};window.dbg={advance,cast,tap,get p(){return[playing,ac&&ac.state,paused,band&&band.n]},set nt(v){nextTreat=v},parade,pathR};requestAnimationFrame(tick);\n\n} catch');
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:800,height:600}});let errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&!/ERR_FAILED/.test(m.text())&&errs.push(m.text()));
+await p.route('**/*',r=>{const u=r.request().url();if(u.includes('three.module'))return r.fulfill({body:T,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});if(u=='https://t.test/')return r.fulfill({body:page,contentType:'text/html'});r.abort()});
+await p.goto('https://t.test/');await p.waitForFunction('window.dbg',{timeout:30000});
+const st=async n=>console.log(n,JSON.stringify(await p.evaluate('dbg.p')));const w=ms=>p.waitForTimeout(ms);
+await st('load');await p.click('[data-k=bird]');await w(400);await st('first tap');await p.click('#music');await w(200);await st('music off');await p.click('[data-k=all]');await w(100);await st('tap keeps off');await p.click('#music');await w(200);await st('on');
+await p.click('#pause');await w(300);await st('paused');await p.click('#treat');await w(300);await st('gaytime unpauses');
+console.log(JSON.stringify(await p.evaluate(`(()=>{const A=s=>{for(let i=0;i<s*30;i++)dbg.advance(1/30)},e=()=>dbg.cast.map(c=>+c.eat.toFixed(1)),o={};A(1);o.eating=e();A(9);o.done=e();dbg.nt=.1;A(1);o.auto=e();dbg.tap(620,400);o.goal=dbg.cast.map(c=>!!c.goal);A(1.2);o.called=e();o.moving=dbg.cast.map(c=>+c.v.toFixed(1));let n=0,was=0;A(30);for(let i=0;i<30*30;i++){dbg.advance(1/30);const x=dbg.cast[0].eat>0;if(x&&!was)n++;was=x}o.breaksIn3min=n;A(12);o.off=dbg.cast.map((c,i)=>{const a=dbg.parade.a+[0,.235,.47][i],r=dbg.pathR(a);return +Math.hypot(c.x-Math.cos(a)*r,c.z-Math.sin(a)*r).toFixed(1)});return o})()`)));
+console.log('errors',errs);await b.close();
