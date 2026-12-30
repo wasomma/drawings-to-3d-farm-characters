@@ -2,7 +2,7 @@ import {createRequire} from 'module';const require=createRequire(import.meta.url
 const {chromium}=require('playwright');import fs from 'fs';
 const ROOT=new URL('../',import.meta.url).pathname,OUT=ROOT+'test/out/';fs.mkdirSync(OUT,{recursive:true});
 const T=fs.readFileSync(ROOT+'node_modules/three/build/three.module.min.js');
-const page=fs.readFileSync(ROOT+'index.html','utf8').replace('requestAnimationFrame(tick);\n\n} catch','window.dbg={advance,game,score,at22,cherry,treats,cast,cam,pick,tap,trick,renderer,camera,get who(){return who},BLOCKS,TALL,scene,NODES,PLACES,routeTo,squad,plays,hail,magpies,critters,choose,road,speak,Band,TUNES,HZ,strikeUp,get p(){return[playing,ac&&ac.state,paused,band&&band.n]},set nextTreat(v){nextTreat=v}};\n\n} catch');
+const page=fs.readFileSync(ROOT+'index.html','utf8').replace('requestAnimationFrame(tick);\n\n} catch','window.dbg={advance,game,score,at22,cherry,treats,cast,cam,pick,tap,trick,renderer,camera,get who(){return who},BLOCKS,TALL,scene,inFarm,farmUV,NODES,PLACES,routeTo,squad,plays,hail,magpies,critters,choose,road,speak,Band,TUNES,HZ,strikeUp,get p(){return[playing,ac&&ac.state,paused,band&&band.n]},set nextTreat(v){nextTreat=v}};\n\n} catch');
 if(!page.includes('window.dbg'))throw 'no hook';
 const J=JSON.parse(process.argv[2]);const [w,h]=(process.argv[3]||'1280x800').split('x').map(Number);
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:w,height:h}});

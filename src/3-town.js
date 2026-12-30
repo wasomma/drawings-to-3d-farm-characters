@@ -11,17 +11,21 @@ scene.add(sun, sun.target);
 // The street plan. Angles run round the green, r is the distance from its middle.
 const polar = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
 const RING = 31, LOOP = 66, STEP = Math.PI / 12, LANES = [4, 8, 12, 15, 19, 22].map(i => i * STEP);
-const SHOPS = [-.22, .04, .30, .56, .82], INNER = [1.38, 1.76, 4.26, 4.64, 5.2, 5.56], OUTER = [1.3, 1.68, 4.3, 4.72, 5.3]; // shops at r 45, homes at r 46 and r 80
+const SHOPS = [-.22, .04, .30, .56, .82], INNER = [1.38, 1.76, 4.26, 4.64], OUTER = [1.3, 1.68, 4.3, 4.72, 5.02, 5.34, 5.7], PUB = 5.2, ICES = 5.56; // shops at r 45, homes at r 46 and r 80
 const at_ = (a, r) => { const [x, z] = polar(a, r); return { x, z }; };
 const POND = { ...at_(3.53, 50), r: 8.2 }, PLAY = { ...at_(2.62, 49.5), r: 14 };
+const FARM = { ...at_(2.3, 86), a: 2.3 }, fs = Math.sin(FARM.a), fc = Math.cos(FARM.a); // the farmyard has its own coordinates: u across, v toward town
+const inFarm = (u, v) => ({ x: FARM.x - fs * u - fc * v, z: FARM.z + fc * u - fs * v }), farmUV = (x, z) => [-fs * (x - FARM.x) + fc * (z - FARM.z), -fc * (x - FARM.x) - fs * (z - FARM.z)];
+const COWS = [-29, -10, -12, 13], PIGS = [10, 27, 0, 13.5], within = ([a, b, c, d], u, v, pad = 0) => u > a - pad && u < b + pad && v > c - pad && v < d + pad; // paddock and pig pen: u from, to, v from, to
+const yardOff = (x, z) => { const [u, v] = farmUV(x, z); return Math.max(Math.abs(u) - 8.4, Math.abs(v) - 9.5); };
 const FIELDS = [ // x, z, turn, half-width, half-depth, soil(0) or wheat(1)
   [...polar(2.98, 87), -2.98, 8, 11, 0], [...polar(3.62, 90), -3.62, 9, 14, 1], [...polar(1.57, 57), -1.57, 3.6, 7, 0],
 ];
-const PATHS = [...LANES.map(a => [a, RING, LOOP, 1.9]), ...INNER.map(a => [a, RING, 41, .95]), ...OUTER.map(a => [a, LOOP, 75, .95]), [2.44, LOOP, 80, 1.6], [2.62, RING, 38, 1.9], [3.53, RING, 40, 1.3]]; // angle, from, to, half-width
+const PATHS = [...LANES.map(a => [a, RING, LOOP, 1.9]), ...INNER.map(a => [a, RING, 41, .95]), ...OUTER.map(a => [a, LOOP, 75, .95]), [2.3, LOOP, 80, 2.5], [2.62, RING, 38, 1.9], [3.53, RING, 40, 1.3]]; // angle, from, to, half-width
 const road = (x, z) => { // how far off the nearest street or path; negative means standing on it
   const r = Math.hypot(x, z); let d = Math.min(Math.abs(r - RING) - 3.1, Math.abs(r - LOOP) - 2.6);
   for (const [a, r0, r1, w] of PATHS) { const u = x * Math.cos(a) + z * Math.sin(a), v = -x * Math.sin(a) + z * Math.cos(a); d = Math.min(d, Math.hypot(v, u - clamp(u, r0, r1)) - w); }
-  return d;
+  return Math.min(d, yardOff(x, z));
 };
 const ridge = a => 7 + 4 * Math.sin(3 * a + 1) + 3 * Math.sin(5 * a + 2.2) + 2 * Math.sin(8 * a);
 function height(x, z) {
@@ -65,8 +69,10 @@ function height(x, z) {
         ${PATHS.map(([a, r0, r1, w]) => { const p = polar(a, r0), q = polar(a, r1); return `d = min(d, seg(vG, vec2(${f(p[0])},${f(p[1])}), vec2(${f(q[0])},${f(q[1])})) - ${f(w)});`; }).join('')}
         // paving in front of the shops, and soft bark under the playground
         float sa = abs(atan(sin(A - .3), cos(A - .3))), sq = max((sa - .69)*R, max(33. - R, R - 41.)) + wob*.12, tile = min(abs(fract(R*.42) - .5), abs(fract(A*17. + floor(R*.42)*.5) - .5));
+        float sb = abs(atan(sin(A - 5.38), cos(A - 5.38))); sq = min(sq, max((sb - .34)*R, max(33. - R, R - 41.)) + wob*.12);
         c = mix(mix(C(214.,196.,190.), mix(C(244.,228.,212.), C(236.,212.,198.), step(.5, fract(floor(R*.42)*.37 + floor(A*17. + floor(R*.42)*.5)*.61))), smoothstep(.02,.07,tile + fine*.04)), c, smoothstep(-.08,.08,sq));
         float pg = length(vG - vec2(${f(PLAY.x)},${f(PLAY.z)})) - ${f(PLAY.r)} + wob*.6 + sin(atan(vG.y-(${f(PLAY.z)}), vG.x-(${f(PLAY.x)}))*5.)*.6; c = mix(mix(C(236.,170.,112.), C(246.,194.,138.), smoothstep(.3,.6,mid)), c, smoothstep(-.08,.08,pg)); c = mix(C(180.,112.,66.), c, smoothstep(.0,.16,abs(pg)));
+        { vec2 q = vG - vec2(${f(FARM.x)},${f(FARM.z)}); q = vec2(dot(q, vec2(${f(-fs)},${f(fc)})), dot(q, vec2(${f(-fc)},${f(-fs)}))); d = min(d, length(max(abs(q) - vec2(6.4,7.5), 0.)) - 2.); } // the farmyard
         d += wob*.4;
         vec3 dirt = mix(C(240.,214.,166.), C(228.,194.,140.), smoothstep(.35,.6,mid)); float street = 1. - smoothstep(-.1,.1,min(abs(R - ${f(RING)}) - 3.1, abs(R - ${f(LOOP)}) - 2.6) + wob*.4);
         dirt = mix(dirt, mix(C(232.,214.,206.), C(218.,198.,192.), smoothstep(.35,.6,mid)), street);
@@ -74,6 +80,13 @@ function height(x, z) {
         c = mix(vec3(1.,.99,.94), c, 1. - street*(1. - smoothstep(-.03,.05,max(abs(abs(R - ${f(RING)}) - 2.55) - .1, -1.))));
         // zebra crossings from the shops, the homes and the playground to the green
         ${[.3, 1.57, 2.62, 4.45, 5.38].map(a => `{ float w = atan(sin(A - (${f(a)})), cos(A - (${f(a)})))*R; c = mix(vec3(1.), c, smoothstep(-.05,.06,max(max(abs(w) - 2.6, abs(R - ${f(RING)}) - 2.3), abs(fract(w*.77) - .5)/.77 - .36) + wob*.05)); }`).join('')}
+        { // the farm: lush paddock, straw round the hen house, and a good deep puddle of mud
+          vec2 q = vG - vec2(${f(FARM.x)},${f(FARM.z)}); q = vec2(dot(q, vec2(${f(-fs)},${f(fc)})), dot(q, vec2(${f(-fc)},${f(-fs)})));
+          float cw = max(abs(q.x + 19.5) - 9.5, abs(q.y - .5) - 12.5) + wob*.3; c = mix(mix(C(150.,214.,104.), C(124.,198.,96.), smoothstep(.3,.6,mid)), c, smoothstep(-.2,.2,cw));
+          float st = length((q - vec2(16.5,-6.5))*vec2(1.,1.5)) - 7. + wob*.8; c = mix(mix(C(244.,220.,140.), C(230.,196.,110.), smoothstep(.3,.6,fine)), c, smoothstep(-.3,.3,st));
+          float pn = max(abs(q.x - 18.5) - 8.5, abs(q.y - 6.75) - 6.75) + wob*.3; c = mix(mix(C(206.,164.,112.), C(190.,146.,98.), smoothstep(.35,.6,mid)), c, smoothstep(-.12,.12,pn));
+          float mu = length((q - vec2(17.,7.5))*vec2(1.,1.35)) - 4.6 + wob*.7 + sin(atan(q.y - 7.5, q.x - 17.)*4.)*.4; vec3 mc = mix(C(134.,90.,62.), C(156.,108.,76.), smoothstep(.35,.6,mid)); mc = mix(mc, C(214.,190.,176.), smoothstep(.62,.8,big + fine*.3)*.6); c = mix(mc, c, smoothstep(-.1,.1,mu)); c = mix(C(104.,68.,48.), c, smoothstep(0.,.16,abs(mu)));
+        }
         // sandy pond edge
         float pd = length(vG - vec2(${f(POND.x)},${f(POND.z)})) - ${f(POND.r + .1)} + wob*.5; c = mix(C(238.,214.,150.), c, smoothstep(-.1,.1,pd));
         if (R < 28.) { // mown oval, straw-coloured pitch and white creases
@@ -124,6 +137,7 @@ const TALL = []; // things that can get between the camera and whoever it is fol
 const POSTS = []; // thin things the camera would rather look past
 const PERCH = []; // good spots for a magpie
 const plant = (obj, a, r, face = 0, block = 0, tall = 0) => { const [x, z] = polar(a, r); obj.position.set(x, height(x, z), z); obj.rotation.y = -a - Math.PI / 2 + face; scene.add(obj); if (block) BLOCKS.push({ x, z, r: block }); if (tall) TALL.push({ x, z, r: block + .8, h: tall }); return obj; };
+const farmSet = (obj, u, v, face = 0, block = 0, tall = 0) => { const p = inFarm(u, v), a = Math.atan2(p.z, p.x); return plant(obj, a, Math.hypot(p.x, p.z), a - FARM.a + face, block, tall); }; // same, in farmyard coordinates
 // Built facing +z; plant() turns the front toward the green.
 const build = (obj, a, r, { wide = 3, deep = 5.2, h = 12, perch = [], face = 0 } = {}) => { // a long building is two round blocks side by side
   plant(obj, a, r, face); obj.updateMatrixWorld(true); for (const s of [-1, 1]) { const p = obj.localToWorld(V(s * wide, 0, 0)); BLOCKS.push({ x: p.x, z: p.z, r: deep }); TALL.push({ x: p.x, z: p.z, r: deep + 1.2, h }); }
@@ -163,7 +177,7 @@ const HOMES = [
 const ROOF = { gable: [[2, 11.3, 2], [0, 12.7, 3]], porch: [[-4, 11.4, 0], [3, 11.4, 0]], tall: [[0, 18, 0]], toad: [[0, 13.6, 0]] };
 [...INNER.map(a => [a, 46]), ...OUTER.map(a => [a, 80])].forEach(([a, r], i) => build(home(HOMES[i]), a, r, { h: 13, perch: ROOF[HOMES[i].kind] }));
 { // smoke from two of the chimneys
-  for (const [a, r, x, y, z] of [[INNER[0], 46, 3.4, 13.6, -1.6], [INNER[4], 46, 3.4, 13.6, -1.6]]) { if (y < 0) continue; const puffs = [0, 1, 2, 3].map(() => { const m = new Kit().add(G.ball(.8, 12, 8), '#ffffff', { line: '#a9bccb' }).mesh({ shadow: false, get: false }); scene.add(m); return m; }), o = new THREE.Object3D(); o.position.set(...polar(a, r).flatMap((v, i) => i ? [0, v] : [v])); o.rotation.y = -a - Math.PI / 2; o.updateMatrixWorld(); const p = o.localToWorld(V(x, y, z)); spin.push(t => puffs.forEach((m, i) => { const q = (t * .1 + i / 4) % 1; m.position.set(p.x + q * 3, p.y + q * 7, p.z + Math.sin(q * 6 + i) * .5); m.scale.setScalar(.01 + Math.sin(q * Math.PI) * 1.3); })); }
+  for (const [a, r, x, y, z] of [[INNER[0], 46, 3.4, 13.6, -1.6], [OUTER[0], 80, 3.4, 13.6, -1.6]]) { if (y < 0) continue; const puffs = [0, 1, 2, 3].map(() => { const m = new Kit().add(G.ball(.8, 12, 8), '#ffffff', { line: '#a9bccb' }).mesh({ shadow: false, get: false }); scene.add(m); return m; }), o = new THREE.Object3D(); o.position.set(...polar(a, r).flatMap((v, i) => i ? [0, v] : [v])); o.rotation.y = -a - Math.PI / 2; o.updateMatrixWorld(); const p = o.localToWorld(V(x, y, z)); spin.push(t => puffs.forEach((m, i) => { const q = (t * .1 + i / 4) % 1; m.position.set(p.x + q * 3, p.y + q * 7, p.z + Math.sin(q * 6 + i) * .5); m.scale.setScalar(.01 + Math.sin(q * Math.PI) * 1.3); })); }
 }
 
 // Shop signs are drawn on a canvas, then again once the handwriting font has arrived
@@ -184,10 +198,31 @@ const crate = (k, x, z, c) => { k.add(G.box(1.9, .9, 1.3), '#d9a86c', { p: [x, .
 [
   { name: 'TOYS', wall: '#bcd3f5', a1: '#4f7fc9', sign: ['#ffd23f', '#26357f'], top: k => { const B = '#c98d56'; k.add(G.ball(1.5, 16, 12), B, { p: [0, 11.9, 1], s: [1, 1.05, .9] }).add(G.ball(1.15, 16, 12), B, { p: [0, 14, 1.1] }).add(G.ball(.45, 10, 8), '#f3d9b4', { p: [0, 13.7, 2.05] }).add(G.ball(.16, 8, 6), '#3a2a22', { p: [0, 13.9, 2.45] }); for (const s of [-1, 1]) k.add(G.ball(.42, 10, 8), B, { p: [s * .9, 14.9, 1] }).add(G.ball(.13, 8, 6), '#3a2a22', { p: [s * .4, 14.3, 2.05] }).add(G.ball(.55, 10, 8), B, { p: [s * 1.5, 12.3, 1.5], s: [1.3, .7, .8], r: [0, 0, s * .5] }).add(G.ball(.62, 10, 8), B, { p: [s * 1, 10.95, 2], s: [.9, .8, 1.3] }); } },
   { name: 'BAKERY', wall: '#ffd9a0', a1: '#e07b5a', sign: ['#8d4f38', '#fff6e6'], top: k => { k.add(G.ball(2.2, 20, 12), '#e0a050', { p: [0, 11.7, 1], s: [1.5, .75, .8] }); for (const x of [-1.6, 0, 1.6]) k.add(G.wire([[x - .4, 12.6, 2.1], [x, 13.35 - Math.abs(x) * .15, 1.3], [x + .5, 13, .2]], .16, 8), '#fbe3b0'); } },
-  { name: 'MILK BAR', wall: '#ffc4d4', a1: '#e8588a', sign: ['#fff6e6', '#cf3f72'], top: k => { k.add(G.box(.55, 2.4, .35), '#f0d7a4', { p: [0, 11.3, 1] }).add(new THREE.CapsuleGeometry(1.45, 1.9, 6, 18), '#cf9140', { p: [0, 14, 1], s: [1, 1, .5] }).add(G.ball(.8, 12, 8), '#fff4d2', { p: [1.05, 15.6, 1], s: [1, 1, .72] }); for (let i = 0; i < 14; i++) k.add(G.ball(.14, 6, 5), i % 3 ? '#8a5222' : '#f7cc62', { p: [Math.sin(i * 2.4) * 1, 12.6 + i * .2, 1.68 - Math.abs(Math.sin(i * 2.4)) * .16] }); } },
+  { name: 'MILK BAR', wall: '#ffc4d4', a1: '#e8588a', sign: ['#fff6e6', '#cf3f72'], top: k => tumbler(k, 'shake', 1, [0, 9.4, 1], 5.2) },
   { name: 'FRUIT & VEG', wall: '#cdeaa8', a1: '#3f9a63', sign: ['#3f9a63', '#fff6e6'], top: k => { k.add(G.ball(1.9, 18, 14), '#ef4f45', { p: [-1, 12.2, 1], s: [1, .92, 1] }).add(G.tube(.1, .14, .9, 7), '#7c4a3f', { p: [-1, 14.2, 1], r: [0, 0, -.2] }).add(G.ball(.55, 10, 7), '#5fb35e', { p: [-.35, 14.3, 1], s: [1.3, .35, .7], r: [0, 0, .4] }).add(G.wire([[1.2, 11.1, 1.4], [2.5, 11.4, 1.4], [3.3, 12.4, 1.4], [3.5, 13.6, 1.4]], .42, 14), '#ffd23f'); crate(k, -4.3, 5.8, '#f58b2e'); crate(k, -2, 5.8, '#8fd06a'); } },
   { name: 'BOOKS', wall: '#d9c8f2', a1: '#8a6fc4', sign: ['#26357f', '#ffe27a'], top: k => { [['#e2574c', .1], ['#4f7fc9', -.2], ['#ffd23f', .15]].forEach(([c, r], i) => k.add(G.box(4.6, .85, 3.2), c, { p: [0, 11 + i * .9, .6], r: [0, r, 0] }).add(G.box(4.4, .6, 3.3), '#fffaf0', { p: [.15, 11 + i * .9, .62], r: [0, r, 0] })); } },
 ].forEach((s, i) => build(shop(s), SHOPS[i], 45, { wide: 2.8, deep: 5, h: 12, perch: [[-3.5, 10.7, 3], [3.8, 10.7, 3]] }));
+// The Gaytime store, dripping with chocolate, and the Juice Pub with its veranda, kegs and tables outside
+{
+  const g = shop({ name: 'GAYTIMES', wall: '#ffe0a3', a1: '#c0703a', sign: ['#ff8fb0', '#fffaf0'], top: k => {
+    for (let i = 0; i < 13; i++) k.add(new THREE.CapsuleGeometry(.44, [.1, .7, .3, .9, .2][i % 5], 4, 10), '#7a4520', { p: [(i - 6) * .88, 10.3 - [0, .3, .1, .4, .05][i % 5], 4.62 - (i % 2) * .06], s: [1, 1, .4] }); k.add(G.box(11.5, .8, 9.1), '#7a4520', { p: [0, 10.75, 0] });
+    k.add(G.box(.8, 2.6, .5), '#f0d7a4', { p: [0, 12, .8] }).add(new THREE.CapsuleGeometry(1.9, 2.5, 6, 20), '#cf9140', { p: [0, 15.6, .8], s: [1, 1, .5] }).add(G.ball(1.05, 12, 8), '#fff4d2', { p: [1.4, 17.7, .8], s: [1, 1, .74] }); for (let i = 0; i < 22; i++) k.add(G.ball(.17, 6, 5), i % 3 ? '#8a5222' : '#f7cc62', { p: [Math.sin(i * 2.4) * 1.35, 13.5 + i * .17, 1.72 - Math.abs(Math.sin(i * 2.4)) * .22] });
+    k.add(G.box(2.6, 1.7, 1.5), '#fffaf0', { p: [-3.9, 1, 5.6] }).add(G.box(2.7, .25, 1.6), '#7cc0e8', { p: [-3.9, 1.95, 5.6] }).add(G.box(1.5, .7, .1), '#ff8fb0', { p: [-3.9, 1.1, 6.38] }); // the freezer
+  } });
+  build(g, ICES, 45, { wide: 2.8, deep: 5, h: 13, perch: [[-3.5, 11.2, 3], [4, 11.2, 3]] });
+  const p = new THREE.Group(), k = new Kit(), GR = '#2f7a56', W = '#fff6e6';
+  k.add(G.box(13, 11.6, 8.4), '#ffd08a', { p: [0, 4.6, 0] }).add(G.box(13.5, .7, 8.9), W, { p: [0, 10.6, 0] }).add(prism([[-5.6, 0], [5.6, 0], [4.2, 2], [-4.2, 2]], .8), GR, { p: [0, 10.9, 3.9] }).add(G.box(10.6, 2.4, .5), GR, { p: [0, 9.1, 4.4] });
+  for (const x of [-6.3, 6.3]) k.add(G.box(.5, 10.6, .4), '#a8714a', { p: [x, 5, 4.2] }); k.add(G.box(13.6, .3, 3.6), GR, { p: [0, 7, 5.7], r: [.17, 0, 0] }); for (let i = 0; i < 12; i++) k.add(G.ball(.58, 10, 6), i % 2 ? W : '#ff9d2e', { p: [(i - 5.5) * 1.13, 6.6, 7.42], s: [1, .6, .25] });
+  for (const x of [-6.3, 6.3]) k.add(G.tube(.17, .17, 6.8, 9), W, { p: [x, 3.3, 7] }); door(k, 3.6, 4.2, '#ff9d2e', 5.6, 2.8);
+  frame(k, -2.2, 4.2, 4.2, 5.6, 2.6); k.add(G.box(6.6, .3, 1.3), '#a8714a', { p: [-2.2, 2.6, 4.9] }); ['orange', 'melon', 'apple', 'grape'].forEach((c, i) => tumbler(k, c, 1, [-4.4 + i * 1.45, 2.55, 5], 1.25)); // four sorts, lined up on the bar
+  for (const x of [-5.3, 6]) { k.add(G.tube(.82, .82, 1.9, 16), '#c98d56', { p: [x, .95, 6.1] }); for (const y of [.35, 1.55]) k.add(G.tube(.88, .88, .16, 16), '#8a939c', { p: [x, y, 6.1] }); }
+  tumbler(k, 'orange', 1, [0, 10.6, .6], 6.4); p.add(k.mesh()); const s = sign(() => 'JUICE PUB', GR, '#ffe27a', 10, 2); s.position.set(0, 9.1, 4.68); p.add(s);
+  build(p, PUB, 45, { wide: 3.2, deep: 5, h: 13, perch: [[-5, 11.2, 3], [5, 11.2, 3]] });
+  [[5.325, 37.4, ['#ff9d2e', W], 'melon', 'apple'], [5.425, 38.2, ['#ff6f7d', W], 'orange', 'grape']].forEach(([a, r, C, j1, j2]) => {
+    const t = new Kit().add(G.tube(1.3, 1.3, .18, 20), '#d9a86c', { p: [0, 2.5, 0] }).add(G.tube(.12, .12, 8.8, 8), W, { p: [0, 4.4, 0] }).add(G.tube(.7, .8, .25, 14), '#3d5a80', { p: [0, .12, 0] }).add(G.ball(.2, 8, 6), C[0], { p: [0, 9.5, 0] });
+    for (let i = 0; i < 8; i++) t.add(new THREE.ConeGeometry(2.5, 1.4, 3, 1, false, i * Math.PI / 4, Math.PI / 4), C[i % 2], { p: [0, 8.7, 0] }); tumbler(t, j1, .68, [.7, 2.45, .35], 1); tumbler(t, j2, 1, [-.6, 2.45, .5], 1); plant(t.mesh(), a, r, 0, 1.2); const [x, z] = polar(a, r); POSTS.push({ x, z, r: 1.4, h: 9.6 });
+  });
+}
 { // flags strung across in front of the shops, above everyone's heads
   const flag = c => new Kit().add(prism([[-.45, 0], [.45, 0], [0, -1]], .05), c).geo(), sets = PINKS.concat('#7cc0e8', '#8fd06a').map(() => []), string = new Kit(), P = SHOPS.slice(1).map((a, i) => (a + SHOPS[i]) / 2);
   for (let i = 0; i < 4; i++) { const pts = [], [x, z] = polar(SHOPS[i], 40.6), [x2, z2] = polar(SHOPS[i + 1], 40.6); for (let j = 0; j <= 10; j++) { const q = j / 10, y = 11.3 - Math.sin(q * Math.PI) * 1.2; pts.push([mix(x, x2, q), y, mix(z, z2, q)]); if (j % 10) sets[(i * 9 + j) % 5].push({ x: mix(x, x2, q), y, z: mix(z, z2, q), r: -P[i] - Math.PI / 2 }); } string.add(G.wire(pts, .04, 14), '#8a7f78'); }
@@ -228,10 +263,10 @@ spin.push((t, dt) => { swings.forEach((g, i) => g.rotation.x = Math.sin(t * 1.35
   k.add(G.ball(.62, 12, 8), '#f4cf62', { p: [-.1, 6.5, 6.8], s: [1.3, .6, .6] });
   k.add(G.box(.5, 1.6, .5), W, { p: [0, 10.9, 3] }).add(G.cone(.7, .9, 4), RO, { p: [0, 12, 3], r: [0, .78, 0] });
   for (const z of [-3.5, 0, 3.5]) k.add(G.box(.2, 1.5, 1.4), W, { p: [-5.5, 3.2, z] }).add(G.box(.2, 1.5, 1.4), W, { p: [5.5, 3.2, z] });
-  plant(k.mesh(), 2.44, 89, -.2, 9, 12);
+  farmSet(k.mesh(), 0, -18, 0, 9, 12);
   const s = new Kit().add(G.tube(2.5, 2.5, 13.5, 22), '#cfd9e4', { p: [0, 5.7, 0] }).add(G.ball(2.6, 22, 12), '#5f8fd0', { p: [0, 12.4, 0], s: [1, .8, 1] });
   for (let y = 1; y < 12; y += 2.2) s.add(G.ring(2.55, .1), '#94a8bd', { p: [0, y, 0], r: [Math.PI / 2, 0, 0] });
-  plant(s.mesh(), 2.27, 90, 0, 3.4);
+  farmSet(s.mesh(), 11.6, -19.5, 0, 3.4);
 }
 { // windmill
   const g = new THREE.Group(), k = new Kit(), W = '#fff1da';
@@ -249,13 +284,14 @@ spin.push((t, dt) => { swings.forEach((g, i) => g.rotation.x = Math.sin(t * 1.35
   for (const x of [-.85, .85]) for (const z of [-1.7, -.1]) k.add(G.box(.16, 1.9, .16), GR, { p: [x, 3.1, z] });
   for (const x of [-.4, .4]) k.add(G.ball(.2, 10, 8), '#fff3b0', { p: [x, 1.8, 2.65] });
   wheel(-1.25, -1, 1.25); wheel(1.25, -1, 1.25); wheel(-.95, 1.9, .75); wheel(.95, 1.9, .75);
-  plant(k.mesh(), 2.72, 76, 1.1, 3);
+  plant(k.mesh(), 2.74, 77, 1.1, 3);
 }
 
 // Trees, bushes, bales, fences: one drawing each, many copies
 const clear = (x, z, pad = 0) => {
   const r = Math.hypot(x, z); if (r < 27 + pad || road(x, z) < pad + .3) return false;
-  if (r < 42 && Math.abs(turn(.3, Math.atan2(z, x))) < .72) return false;
+  if (r < 42 && (Math.abs(turn(.3, Math.atan2(z, x))) < .72 || Math.abs(turn(5.38, Math.atan2(z, x))) < .37)) return false;
+  const [u, v] = farmUV(x, z); if (Math.abs(u) < 31 && v > -32 && v < 17 && (pad >= 0 || !within(COWS, u, v, 1))) return false;
   if (Math.hypot(x - PLAY.x, z - PLAY.z) < PLAY.r + pad + 1) return false;
   for (const b of BLOCKS) if (Math.hypot(x - b.x, z - b.z) < b.r + pad) return false;
   for (const [fx, fz, t, w, h] of FIELDS) { const dx = x - fx, dz = z - fz, c = Math.cos(t), s = Math.sin(t); if (Math.abs(dx * c - dz * s) < w + .8 + pad && Math.abs(dx * s + dz * c) < h + .8 + pad) return false; }
@@ -277,7 +313,7 @@ const scatter = (n, r0, r1, pad, s0, s1, block = 0) => { const o = []; for (let 
   const bush = new Kit(); [[0, .6, 0, .95], [-.8, .45, .1, .65], [.8, .45, 0, .7]].forEach(([x, y, z, r]) => bush.add(G.ball(r, 14, 10), '#4fa56a', { p: [x, y, z] })); [[.2, 1.2, .7], [-.8, .8, .65], [.9, .8, .6], [-.3, .6, .95]].forEach(p => bush.add(G.ball(.12, 8, 6), '#ff8fb0', { p }));
   scene.add(crowd(bush.geo(), scatter(34, 33, 86, .7, .7, 1.4, .9)));
   const bale = new Kit().add(G.tube(1.3, 1.3, 2.1, 20), '#f3cc62', { p: [0, 1.3, 0], r: [0, 0, Math.PI / 2] }); for (const x of [-1.07, 1.07]) for (const r of [.4, .85]) bale.add(G.ring(r, .05), '#c8963a', { p: [x, 1.3, 0], r: [0, Math.PI / 2, 0] });
-  const bales = [[2.32, 78], [2.36, 79.6], [2.58, 80], [3.45, 78], [3.62, 88], [3.7, 95], [3.5, 93]].map(([a, r]) => { const [x, z] = polar(a, r); BLOCKS.push({ x, z, r: 1.6 }); return spot(x, z, 1); });
+  const bales = [[3.45, 78], [3.62, 88], [3.7, 95], [3.5, 93]].map(([a, r]) => at_(a, r)).concat([[-12.5, -15.5], [-14.8, -17], [-12, -18.5], [6.9, -12.2]].map(q => inFarm(...q))).map(({ x, z }) => { BLOCKS.push({ x, z, r: 1.6 }); return spot(x, z, 1); });
   scene.add(crowd(bale.geo(), bales));
 
   const rail = new Kit(), W = '#fff6e6'; // white picket fence, one panel
@@ -292,10 +328,10 @@ const scatter = (n, r0, r1, pad, s0, s1, block = 0) => { const o = []; for (let 
   scene.add(crowd(hedge.geo(), [...INNER.map(a => [a, 46]), ...OUTER.map(a => [a, 80])].flatMap(([a, r]) => [-1, 1].map(s => { const b = a + s * 4.4 / r, [x, z] = polar(b, r - 6.2); return { x, y: height(x, z), z, s: .85, r: -a - Math.PI / 2 }; }))));
   const box = new Kit().add(G.box(.2, 1.7, .2), '#a8714a', { p: [0, .8, 0] }).add(G.box(.9, .75, 1.2), '#ef4f45', { p: [0, 1.95, 0] }).add(G.box(.1, .7, .16), '#ffd23f', { p: [.52, 2.35, -.2] }).add(G.box(.5, .1, .06), WHITE, { p: [0, 2.05, .6] });
   scene.add(crowd(box.geo(), [...INNER.map(a => [a, 35.6]), ...OUTER.map(a => [a, 70])].map(([a, r]) => { const [x, z] = polar(a + 1.75 / r, r); return { x, y: height(x, z), z, r: -a - Math.PI / 2 }; })));
-  const lamp = new Kit().add(G.tube(.14, .2, 8, 9), '#3d5a80', { p: [0, 3.8, 0] }).add(G.tube(.45, .55, .5, 12), '#3d5a80', { p: [0, .2, 0] }).add(G.ball(.62, 14, 10), '#fff3b0', { p: [0, 8.4, 0] }).add(G.cone(.7, .5, 12), '#3d5a80', { p: [0, 9.1, 0] }), lamps = [.17, .69, 1.22, 1.93, 2.28, 2.96, 3.3, 3.76, 4.1, 4.81, 5.12, 5.62].map(a => polar(a, 34.7)).concat([.35, 1.5, 2.6, 3.5, 4.5, 5.05].map(a => polar(a, 69.3))).map(([x, z]) => ({ x, y: height(x, z), z }));
+  const lamp = new Kit().add(G.tube(.14, .2, 8, 9), '#3d5a80', { p: [0, 3.8, 0] }).add(G.tube(.45, .55, .5, 12), '#3d5a80', { p: [0, .2, 0] }).add(G.ball(.62, 14, 10), '#fff3b0', { p: [0, 8.4, 0] }).add(G.cone(.7, .5, 12), '#3d5a80', { p: [0, 9.1, 0] }), lamps = [.17, .69, 1.22, 1.93, 2.28, 2.96, 3.3, 3.76, 4.1, 4.81, 5.05, 5.7].map(a => polar(a, 34.7)).concat([.35, 1.5, 2.6, 3.5, 4.5, 5.18].map(a => polar(a, 69.3))).map(([x, z]) => ({ x, y: height(x, z), z }));
   scene.add(crowd(lamp.geo(), lamps)); lamps.forEach(l => { POSTS.push({ x: l.x, z: l.z, r: .5, h: 9 }); BLOCKS.push({ x: l.x, z: l.z, r: .35 }); PERCH.push(V(l.x, l.y + 9.35, l.z)); });
   const seat = new Kit(); for (const [y, z, r] of [[1.6, .2, 0], [1.6, .75, 0], [2.5, -.25, 1.3], [3.05, -.4, 1.3]]) seat.add(G.box(4.6, .16, .48), '#d9a86c', { p: [0, y, z], r: [r, 0, 0] }); for (const s of [-1.8, 1.8]) seat.add(G.box(.2, 1.6, 1.2), '#3d5a80', { p: [s, .8, .4] }).add(G.box(.2, 1.9, .2), '#3d5a80', { p: [s, 2.3, -.35], r: [-.25, 0, 0] });
-  const seats = [[1.57, 26.4, 1], [4.95, 26.4, 1], [5.45, 26.4, 1], [3.3, 38.4, 1], [3.76, 38.4, 1], [2.32, 37.6, 0], [2.92, 37.6, 0]].map(([a, r, inn]) => { const [x, z] = polar(a, r); BLOCKS.push({ x, z, r: 1.5 }); return { x, y: height(x, z), z, r: -a - Math.PI / 2 + (r > 38 ? Math.PI : 0) }; }); scene.add(crowd(seat.geo(), seats));
+  const seats = [[1.57, 26.4, 1], [4.95, 26.4, 1], [5.63, 26.4, 1], [3.3, 38.4, 1], [3.76, 38.4, 1], [2.32, 37.6, 0], [2.92, 37.6, 0]].map(([a, r, inn]) => { const [x, z] = polar(a, r); BLOCKS.push({ x, z, r: 1.5 }); return { x, y: height(x, z), z, r: -a - Math.PI / 2 + (r > 38 ? Math.PI : 0) }; }); scene.add(crowd(seat.geo(), seats));
   // Vegetable rows and a scarecrow
   const cab = new Kit().add(G.ball(.5, 12, 8), '#8fd06a', { p: [0, .35, 0] }); for (let i = 0; i < 5; i++) { const a = i * 1.257; cab.add(G.ball(.38, 10, 7), '#5fb35e', { p: [Math.cos(a) * .45, .24, Math.sin(a) * .45], s: [1, .55, 1] }); }
   const pum = new Kit(); for (let i = 0; i < 6; i++) { const a = i * 1.047; pum.add(G.ball(.42, 12, 8), '#f58b2e', { p: [Math.cos(a) * .32, .42, Math.sin(a) * .32], s: [1, 1.05, 1] }); } pum.add(G.tube(.06, .1, .35, 6), '#5d8f3a', { p: [0, .95, 0] });
@@ -311,7 +347,7 @@ const scatter = (n, r0, r1, pad, s0, s1, block = 0) => { const o = []; for (let 
   const sf = new Kit().add(G.tube(.07, .09, 3, 7), '#4f9a4a', { p: [0, 1.4, 0] }).add(G.ball(.5, 10, 6), '#5fb35e', { p: [.45, 1.3, 0], s: [1, .16, .5], r: [0, 0, .5] }).add(G.ball(.5, 10, 6), '#5fb35e', { p: [-.45, 1.7, 0], s: [1, .16, .5], r: [0, 0, -.5] });
   for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; sf.add(G.ball(.3, 6, 4), i % 2 ? '#ffc72e' : '#ffd84a', { p: [Math.cos(a) * .62, 3 + Math.sin(a) * .62, .12], s: [1.05, .5, .3], r: [0, 0, a] }); }
   sf.add(G.ball(.46, 14, 10), '#8a5230', { p: [0, 3, .16], s: [1, 1, .45] });
-  const sunny = []; for (const [a0, a1, r] of [[2.14, 2.38, 53], [2.86, 3.08, 53], [2.5, 2.76, 73], [4.02, 4.1, 37], [5.0, 5.05, 38], [1.5, 1.64, 39], [.95, 1, 72], [5.9, 6.3, 72]]) for (let a = a0; a < a1; a += 1.5 / r) for (const e of [0, 1.6]) { const [x, z] = polar(a + rnd(-.006, .006), r + e + rnd(-.3, .3)); if (clear(x, z, -.2)) sunny.push({ ...spot(x, z, rnd(.95, 1.35)), r: -a - Math.PI / 2 + rnd(-.3, .3) }); }
+  const sunny = []; for (const [a0, a1, r] of [[2.14, 2.38, 53], [2.86, 3.08, 53], [2.8, 2.9, 73], [4.02, 4.1, 37], [5.0, 5.05, 38], [1.5, 1.64, 39], [.95, 1, 72], [5.9, 6.3, 72]]) for (let a = a0; a < a1; a += 1.5 / r) for (const e of [0, 1.6]) { const [x, z] = polar(a + rnd(-.006, .006), r + e + rnd(-.3, .3)); if (clear(x, z, -.2)) sunny.push({ ...spot(x, z, rnd(.95, 1.35)), r: -a - Math.PI / 2 + rnd(-.3, .3) }); }
   scene.add(crowd(sf.geo(), sunny, { mat: MAT.leafy, line: MAT.leafyLine }));
   const wh = new Kit(); for (let i = 0; i < 5; i++) { const x = (i - 2) * .2, l = x * .5; wh.add(G.tube(.025, .035, 1.2, 5), '#d9b04a', { p: [x + l * .4, .6, (i % 2) * .2], r: [0, 0, -l] }).add(G.ball(.12, 5, 4), '#f5cf5e', { p: [x + l * 1.1, 1.3, (i % 2) * .2], s: [.8, 2.2, .8], r: [0, 0, -l] }); }
   const [x0, z0, t, w, h] = FIELDS[1], wheat = []; for (let u = -w + .4; u < w; u += .95) for (let v = -h + .4; v < h; v += .8) { const c = Math.cos(t), s = Math.sin(t), x = x0 + u * c + v * s, z = z0 - u * s + v * c; if (bales_(x, z)) wheat.push(spot(x, z, rnd(.9, 1.25))); }
