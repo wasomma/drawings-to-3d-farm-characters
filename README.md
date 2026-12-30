@@ -2,13 +2,15 @@
 
 Three crayon drawings turned into 3D characters who parade around a picture-book farm: a long-necked bird with two bodies, a tiny person in enormous shoes, and a very tall robot. They walk, do tricks, stop for Gaytime ice creams, and have a band playing nursery tunes.
 
+Play it at https://wasomma.github.io/drawings-to-3d-farm-characters/
+
 ## Build and open
 
 ```
 python3 build.py
 ```
 
-This writes `index.html`, one self-contained page. Open it in a browser. It loads three.js 0.170.0 from a CDN, so it needs an internet connection. The built page is not committed.
+This writes `index.html`, one self-contained page. Open it in a browser. It loads three.js 0.170.0 from a CDN, so it needs an internet connection. The built page is not committed: every push to `main` rebuilds it and deploys it to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Files
 
