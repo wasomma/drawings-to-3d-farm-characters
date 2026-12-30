@@ -150,6 +150,10 @@ function noise(k, c) {
     if (k === 'catch') { note('triangle', 240, 90, 0, .1, .4); note('sine', 660, 990, .12, .2, .1); }
     if (k === 'hello') { const f = 180 + (c.key.charCodeAt(0) * 37 + c.key.length * 61) % 260; note('triangle', f, f * 1.35, 0, .14, .09); note('triangle', f * 1.35, f * .9, .17, .2, .09); }
     if (k === 'magpie') { let t = 0; for (let i = 0; i < 9; i++) { const f = [980, 1320, 1100, 1560, 900, 1240, 1480, 1050, 1180][i] * (.92 + Math.random() * .16), l = .07 + Math.random() * .09; note('sine', f, f * (i % 2 ? .78 : 1.28), t, l + .05, .05); note('triangle', f * .5, f * .62, t, l + .04, .03); t += l; } }
+    if (k === 'cockatoo') for (const [at, l] of [[0, .32], [.42, .42]]) { note('sawtooth', 1250, 760, at, l, .03); note('square', 1420, 900, at + .02, l * .8, .012); }
+    if (k === 'lorikeet') for (let i = 0; i < 6; i++) note('sine', 2300 + Math.random() * 500, 3200, i * .1 + Math.random() * .03, .07, .035);
+    if (k === 'kookaburra') { let t = 0; for (let i = 0; i < 16; i++) { const up = i < 5, f = up ? 330 + i * 38 : i < 12 ? 720 + (i % 2) * 130 : 640 - (i - 12) * 80, l = up ? .15 - i * .012 : i < 12 ? .1 : .15; note('triangle', f, f * (up ? 1.45 : .72), t, l + .03, .15); note('sawtooth', f, f * (up ? 1.4 : .75), t, l, .022); t += l + .045; } }
+    if (k === 'quokka') { note('sine', 900, 1350, 0, .09, .07); note('sine', 1150, 1500, .13, .11, .06); }
     if (k === 'moo') { note('sawtooth', 128, 172, 0, .45, .05); note('sawtooth', 170, 108, .4, .8, .05); note('triangle', 128, 172, 0, .45, .14); note('triangle', 170, 108, .4, .8, .14); }
     if (k === 'oink') for (const at of [0, .2]) { note('sawtooth', 210, 390, at, .09, .06); note('square', 330, 170, at + .07, .09, .03); }
     if (k === 'cluck') for (const [at, f] of [[0, 620], [.16, 640], [.32, 980]]) note('triangle', f, f * .7, at, .09, .12);
