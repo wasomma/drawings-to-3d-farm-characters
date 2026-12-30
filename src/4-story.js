@@ -7,11 +7,14 @@ let W = 1, H = 1, ratio = Math.min(devicePixelRatio || 1, 2);
 function fit() { W = stage.clientWidth || 1; H = stage.clientHeight || 1; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
 const seen = new ResizeObserver(fit); seen.observe(stage); fit();
 
-const cast = [makeBird(), makeShoes(), makeRobot()];
-const parade = { a: 0, v: 2.5 }, GAP = [0, .235, .47], tmp = V(), tmp2 = V();
+const cast = [makeBird(), makeShoes(), makeRobot(), makeHeart(), makeTeeth(), makeWings()];
+const parade = { a: 0, v: 2.5 }, tmp = V(), tmp2 = V();
+const LINE = ['bird', 'shoes', 'heart', 'robot', 'teeth', 'wings'], GAP = .13, MID = (LINE.length - 1) / 2 * GAP; // marching order, two by two and staggered
+const lane = (c, a, out) => { const r = pathR(a) + c.side; return out.set(Math.cos(a) * r, 0, Math.sin(a) * r); };
+function fallIn(c) { const a = parade.a + c.slot; lane(c, a, tmp); lane(c, a - .02, tmp2); Object.assign(c, { x: tmp.x, z: tmp.z, yaw: Math.atan2(tmp2.x - tmp.x, tmp2.z - tmp.z) }); }
 cast.forEach((c, i) => {
-  const a = parade.a + GAP[i]; onPath(a, tmp); onPath(a - .02, tmp2);
-  Object.assign(c, { x: tmp.x, z: tmp.z, yaw: Math.atan2(tmp2.x - tmp.x, tmp2.z - tmp.z), v: c.speed, ph: i * .3, tr: 0, goal: null, free: 0, slot: GAP[i], w: 1, foot: 0, eat: 0, bites: 0 }); scene.add(c.root);
+  const n = LINE.indexOf(c.key); c.slot = n * GAP; c.side = c.row = n % 2 ? 1.6 : -1.6; fallIn(c);
+  Object.assign(c, { v: c.speed, ph: i * .3, tr: 0, goal: null, free: 0, w: 1, foot: 0, eat: 0, bites: 0 }); scene.add(c.root);
 });
 let who = null, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, sound = true;
 const held = new Set();
@@ -24,7 +27,7 @@ let dn = 0; const poof = (x, z, n, s) => { for (let i = 0; i < n; i++) { const d
 const mark = new Kit().add(G.box(1.5, .12, .28), INK.orangeDeep, { r: [0, .785, 0] }).add(G.box(1.5, .12, .28), INK.orangeDeep, { r: [0, -.785, 0] }).mesh({ shadow: false }); mark.visible = false; scene.add(mark);
 
 function walk(c, dt) {
-  let want = 0, face = c.yaw; feed(c, dt); const mine = who === c.key;
+  let want = 0, face = c.yaw; feed(c, dt); const mine = who === c.key; c.side += clamp((mine ? -4.6 : c.row) - c.side, -dt * 1.6, dt * 1.6); // whoever you follow steps out of line, so nobody blocks the view
   const key = k => held.has(k) ? 1 : 0, fwd = key('up') - key('down') * .5, spin_ = key('left') - key('right');
   if (c.eat && (c.goal || (mine && (fwd || spin_)))) c.eat = Math.max(c.eat, EAT.end - .8); // called away mid-bite
   if (mine && (fwd || spin_)) { c.goal = null; c.free = 4; face = c.yaw + spin_ * 1.2; want = Math.max(0, fwd) * c.speed * 1.5 + (spin_ && !fwd ? .9 : 0); }
@@ -34,7 +37,7 @@ function walk(c, dt) {
   } else if (c.eat) face = c.eatYaw;
   else if (c.free > 0) c.free -= dt;
   else { // walk in the parade, catching up if left behind
-    const s = parade.a + c.slot; onPath(s, tmp); onPath(s - .1, tmp2); const dx = tmp.x - c.x, dz = tmp.z - c.z, d = Math.hypot(dx, dz);
+    const s = parade.a + c.slot; lane(c, s, tmp); lane(c, s - .1, tmp2); const dx = tmp.x - c.x, dz = tmp.z - c.z, d = Math.hypot(dx, dz);
     const hx = tmp2.x - tmp.x, hz = tmp2.z - tmp.z, L = Math.hypot(hx, hz), ahead = (dx * hx + dz * hz) / L;
     face = d > 7 ? Math.atan2(dx, dz) : Math.atan2(tmp2.x - c.x, tmp2.z - c.z);
     want = d > 7 ? c.speed * 2 : clamp(parade.v + ahead * .9, .2, c.speed * 2);
@@ -77,6 +80,9 @@ function noise(k) {
     if (k === 'robotbowl') { note('square', 392, 392, 0, .08, .035); note('square', 784, 784, .09, .12, .035); }
     if (k === 'cheer') { const t = ac.currentTime + .25, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = band.hiss; s.loop = true; f.type = 'bandpass'; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1300, t + .5); f.Q.value = .8; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.11, t + .35); g.gain.exponentialRampToValueAtTime(.0005, t + 1.9); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + 2); }
     if (k === 'crunch') for (let i = 0; i < 5; i++) { const t = ac.currentTime + i * .045 + Math.random() * .02, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = band.hiss; f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 1800; f.Q.value = 1.2; g.gain.setValueAtTime(.22 - i * .035, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + .06); }
+    if (k === 'heart') { note('triangle', 196, 175, 0, .3, .22); note('triangle', 175, 262, .36, .5, .22); note('sine', 98, 131, .36, .5, .12); }
+    if (k === 'teeth') for (const at of [.12, .62, 1.12, 1.62]) { note('square', 1500, 500, at, .05, .1); note('triangle', 260, 90, at, .1, .3); }
+    if (k === 'wings') for (let i = 0; i < 8; i++) { const t = ac.currentTime + .15 + i * .2, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = band.hiss; s.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(220, t + .16); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.2, t + .04); g.gain.exponentialRampToValueAtTime(.001, t + .17); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + .2); }
     if (k === 'robot') [523, 784, 392, 659, 988, 523].forEach((f, i) => note('square', f, f, i * .17, .13, .045));
   } catch { }
 }
@@ -99,13 +105,13 @@ function feed(c, dt) {
 
 // Camera: walks backward just inside the ring, so the farm goes by behind them
 const cam = { yaw: 0, at: V(), dist: 24, uy: 0, up: 0, zoom: 1, idle: 0, first: true };
-const VIEW = { all: [.78, 23, .13], bird: [1.0, 13, .12], shoes: [.8, 16, .12], robot: [.85, 19, .1] };
+const VIEW = { all: [1.05, 25, .15], bird: [1.0, 13, .12], shoes: [.8, 16, .12], robot: [.85, 19, .1], heart: [.75, 15, .11], teeth: [.7, 15.5, .11], wings: [.75, 16.5, .11] };
 function aim(dt) {
   if (game.on) return watch(dt);
   const c = cast.find(c => c.key === who), v = VIEW[who || 'all']; let yaw, h;
   const narrow = clamp(1.25 / camera.aspect, 1, who ? 1.35 : 2.05);
-  if (c) { tmp.set(c.x, 0, c.z); yaw = c.eat && c.key !== 'bird' ? c.eatYaw - .55 : c.yaw; /* stay put while they turn to show off */ h = c.height * .5; }
-  else { onPath(parade.a + .235, tmp); onPath(parade.a + .215, tmp2); yaw = Math.atan2(tmp2.x - tmp.x, tmp2.z - tmp.z); let n = 0; const m = V(); for (const q of cast) if (Math.hypot(q.x - tmp.x, q.z - tmp.z) < 16) { m.x += q.x; m.z += q.z; n++; } if (n) { tmp.x = m.x / n; tmp.z = m.z / n; } h = 3.9; }
+  if (c) { tmp.set(c.x, 0, c.z); yaw = c.eat && c.key !== 'bird' ? c.eatYaw - .55 : c.yaw; /* stay put while they turn to show off */ h = c.height * .5 + (c.lift || 0) * .7; }
+  else { onPath(parade.a + MID, tmp); onPath(parade.a + MID - .02, tmp2); yaw = Math.atan2(tmp2.x - tmp.x, tmp2.z - tmp.z); let n = 0; const m = V(); for (const q of cast) if (Math.hypot(q.x - tmp.x, q.z - tmp.z) < 18) { m.x += q.x; m.z += q.z; n++; } if (n) { tmp.x = m.x / n; tmp.z = m.z / n; } h = 4.1; }
   const e = cam.first ? 1 : 1 - Math.exp(-dt * (c ? 3 : 2.2)), ey = cam.first ? 1 : 1 - Math.exp(-dt * 1.1);
   tmp.y = height(tmp.x, tmp.z) + h - .06 * v[1] * narrow; cam.at.lerp(tmp, e); cam.yaw += turn(cam.yaw, yaw + v[0]) * ey; cam.dist += (v[1] * narrow * (!c && camera.aspect > 1.2 && cast.some(q => q.eat) ? .8 : 1) - cam.dist) * (c ? e : e * .6 + (cam.first ? .4 : 0)); cam.first = false;
   const y = cam.yaw + cam.uy, p = clamp(v[2] + cam.up, .02, 1.2), d = cam.dist * cam.zoom;
@@ -114,9 +120,10 @@ function aim(dt) {
 }
 
 function pick(k) { who = k === 'all' || who === k ? null : k; cam.uy = cam.up = 0; cam.zoom = 1; document.querySelectorAll('#cards [data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === (who || 'all')))); $('tip').textContent = game.on ? TIPS.cricket : who ? TIPS.one : TIPS.all; }
-const touch = matchMedia('(pointer: coarse)').matches, TIPS = { cricket: 'The robot bowls. The bird and Big shoes hit it for six. Drag to look around.', all: 'Tap a character to say hello. Tap the grass to send them there.', one: touch ? 'Tap the grass to send them there. Drag to look around.' : 'Arrow keys walk. Click the grass to send them there. Drag to look around.' };
+const touch = matchMedia('(pointer: coarse)').matches, TIPS = { cricket: 'The robot bowls, the bird and Big shoes bat, and the others field. Drag to look around.', all: 'Tap a character to say hello. Tap the grass to send them there.', one: touch ? 'Tap the grass to send them there. Drag to look around.' : 'Arrow keys walk. Click the grass to send them there. Drag to look around.' };
 $('cards').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.id === 'cricket') toggleCricket(); else if (b?.id === 'treat') { paused = false; showPause(); treats(); } else if (b) pick(b.dataset.k); });
 $('tip').textContent = TIPS.all;
+document.querySelector('#cards .all').append(...[...document.querySelectorAll('#cards button > img')].map(i => Object.assign(i.cloneNode(), { alt: '' }))); // Everyone's card reuses the six drawings
 let wiping = false;
 function toggleCricket() { // a sheet of paper covers the farm while it changes
   if (wiping) return; wiping = true; const w = $('wipe'); w.classList.add('on');
@@ -147,7 +154,7 @@ function tap(x, y) {
   if (hit) return trick(hit, true);
   const p = ray.intersectObject(scene.getObjectByName('land'))[0]; if (!p || Math.hypot(p.point.x, p.point.z) > 60) return;
   const P = p.point; mark.position.set(P.x, height(P.x, P.z) + .12, P.z); mark.visible = true; mark.userData.t = 0;
-  (who ? cast.filter(c => c.key === who) : cast).forEach((c, i) => { const a = i * 2.1 + .5, r = who ? 0 : 3; c.free = 0; c.goal = { x: P.x + Math.cos(a) * r, z: P.z + Math.sin(a) * r, t: 0 }; });
+  (who ? cast.filter(c => c.key === who) : cast).forEach((c, i) => { const a = i * 1.047 + .5, r = who ? 0 : 5; c.free = 0; c.goal = { x: P.x + Math.cos(a) * r, z: P.z + Math.sin(a) * r, t: 0 }; });
 }
 
 let last = 0, slow = 0, frames = 0;
@@ -159,10 +166,10 @@ function tick(now) {
 function advance(dt) {
   const go = paused ? 0 : dt; clock.value += go; const t = clock.value;
   if (go) {
-    if (game.on) play(go, t); else if ((nextTreat -= go) <= 0) { if (cast.every(c => !c.goal && !c.tr && !c.free) && !held.size) treats(); else nextTreat = 4; }
+    if (game.on) play(go, t); else if ((nextTreat -= go) <= 0) { if (cast.every(c => !c.goal && !c.tr && c.free <= 0) && !held.size) treats(); else nextTreat = 4; }
     const busy = game.on || cast.some(c => c.eat) || cast.every(c => c.goal || c.free > 0); if (!busy) parade.a -= parade.v * go / pathR(parade.a);
     if (!game.on) for (const c of cast) walk(c, go);
-    potter(go, t); spin.forEach(f => f(t, go, parade.a + .2));
+    potter(go, t); spin.forEach(f => f(t, go, parade.a + MID));
     for (const d of dust) if (d.t < 1) { d.t += go * 1.7; d.m.position.x += d.vx * go; d.m.position.z += d.vz * go; d.m.position.y += go * .8; d.m.scale.setScalar(Math.max(.01, Math.sin(Math.min(1, d.t) * Math.PI) * d.s)); if (d.t >= 1) d.m.visible = false; }
     for (const k of crumbs) if (k.t > 0) { k.t -= go; k.v.y -= 9 * go; k.m.position.addScaledVector(k.v, go); k.m.rotation.x += go * 7; k.m.rotation.z += go * 5; const y = height(k.m.position.x, k.m.position.z) + .06; if (k.m.position.y < y) { k.m.position.y = y; k.v.set(0, 0, 0); } k.m.scale.setScalar(Math.min(1, Math.max(.01, k.t * 3))); if (k.t <= 0) k.m.visible = false; }
     if (mark.visible) mark.rotation.y = Math.sin(t * 3) * .15;

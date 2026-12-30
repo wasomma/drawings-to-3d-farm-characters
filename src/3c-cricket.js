@@ -86,12 +86,14 @@ function setCricket(on) {
   cast.forEach((c, i) => {
     Object.assign(c, { eat: 0, tr: 0, goal: null, free: 0, v: 0, w: on ? 0 : 1, act: on ? { bat: c.key === 'robot' ? null : 0, arm: 0, armW: 0 } : null }); c.treat.visible = false; c.cap.visible = on; if (c.bat) c.bat.visible = on;
     if (on) { const [u, v, yaw] = post(c), p = at22(u, v); Object.assign(c, { x: p.x, z: p.z, yaw }); }
-    else { const a = parade.a + c.slot; onPath(a, tmp); onPath(a - .02, tmp2); Object.assign(c, { x: tmp.x, z: tmp.z, yaw: Math.atan2(tmp2.x - tmp.x, tmp2.z - tmp.z) }); }
+    else fallIn(c);
   });
   nextTreat = Math.max(nextTreat, 12); cam.first = true; pick('all');
 }
 const FACE = { bowl: Math.atan2(ALONG.x, ALONG.z), bat: Math.atan2(ACROSS.x, ACROSS.z) };
-const post = c => c.key === 'robot' ? [MARK, -3, FACE.bowl] : c === game.order[0] ? [7.3, -REACH[c.key], FACE.bat] : [-9.8, 5.4, FACE.bat + turn(FACE.bat, FACE.bowl) * .45];
+const FIELD = { teeth: [13.6, -.6], heart: [3.5, -14], wings: [-6, -14.5] }; // the wicketkeeper and two fielders
+const eyeing = (u, v, tu, tv) => { const a = at22(u, v), b = at22(tu, tv); return Math.atan2(b.x - a.x, b.z - a.z); };
+const post = c => FIELD[c.key] ? [...FIELD[c.key], eyeing(...FIELD[c.key], c.key === 'teeth' ? 0 : 7, 0)] : c.key === 'robot' ? [MARK, -3, FACE.bowl] : c === game.order[0] ? [7.3, -REACH[c.key], FACE.bat] : [-9.8, 5.4, FACE.bat + turn(FACE.bat, FACE.bowl) * .45];
 function stroll(c, dt, [u, v, yaw], pace = 1.7) { // walk to a spot on the pitch, then turn to face the right way
   const goal = at22(u, v), pu = c.x * ALONG.x + c.z * ALONG.z, far = Math.abs(u - pu); let dx = goal.x - c.x, dz = goal.z - c.z; const d = Math.hypot(dx, dz); let want = 0, face = yaw;
   if (d > .35) { if (far > 5 && c.key !== 'robot') { const l = at22(pu + Math.sign(u - pu) * 4, u > pu ? 6 : -1.5); dx = l.x - c.x; dz = l.z - c.z; } face = Math.atan2(dx, dz); want = c.speed * pace * clamp(d / 2, .3, 1) * (Math.abs(turn(c.yaw, face)) > 1.2 ? .25 : 1); }
@@ -105,12 +107,14 @@ function smack() {
   const roll = Math.random(), kind = game.balls === 1 || roll < .42 ? 'six' : roll < .84 ? 'four' : 'pop', side = Math.random() < .86 ? -rnd2(.85, 2.25) : rnd2(.55, .8);
   const dir = ALONG.clone().multiplyScalar(-Math.cos(side)).addScaledVector(ACROSS, Math.sin(side)), [h, up] = { six: [rnd2(14, 17), rnd2(17, 20)], four: [rnd2(17, 20), rnd2(3, 5)], pop: [rnd2(7, 9), rnd2(12, 14)] }[kind];
   game.vel.copy(dir).multiplyScalar(h).setY(up); game.hit = kind; game.bonk = false; noise('bat'); poof(cherry.position.x, cherry.position.z, 3, .7);
-  const c = game.order[0], words = { six: ['SIX!', 'SIX!', 'SEE YA!'], four: ['FOUR!', 'FOUR!', 'TOO EASY!'], pop: ['GOOD SHOT!', 'NO WORRIES!'] }[kind]; speak(c, words[Math.floor(Math.random() * words.length)]); if (kind !== 'pop') noise('cheer');
+  const c = game.order[0], words = { six: ['SIX!', 'SIX!', 'SEE YA!'], four: ['FOUR!', 'FOUR!', 'TOO EASY!'], pop: ['GOOD SHOT!', 'NO WORRIES!'] }[kind]; speak(c, words[Math.floor(Math.random() * words.length)]); if (kind !== 'pop') { noise('cheer'); for (const c of cast.slice(3)) if (!c.tr && (c.key === 'wings' || kind === 'six')) c.tr = .001; }
 }
 const rnd2 = (a, b) => a + Math.random() * (b - a);
 function play(dt, t) {
   const bowler = cast[2], [bat, other] = game.order, G_ = 15; game.t += dt; game.tau += dt;
   let arm = 0, armW = 0;
+  if (game.s !== 'walk') for (const c of cast.slice(3)) { const p = post(c), b = cherry.position, d = Math.hypot(b.x - c.x, b.z - c.z); if (game.s === 'hit' && d > 2) p[2] = Math.atan2(b.x - c.x, b.z - c.z); stroll(c, dt, p); }
+  for (const c of cast.slice(3)) if (c.tr > 0 && (c.tr += dt / 2.1) >= 1) c.tr = 0;
   if (game.s === 'walk') {
     const ok = cast.map(c => stroll(c, dt, post(c))).every(Boolean); cherry.visible = true; if (ok && game.t > .9) { game.s = 'run'; game.t = 0; }
   } else if (game.s === 'run') { // run-up, then the big windmill arm
