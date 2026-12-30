@@ -63,7 +63,7 @@ function makeBird() {
   const birdBat = makeBat(.95, 1.75); birdBat.position.set(1.72, -1.14, 0); head.add(birdBat); // held in the beak
   const np = [V(), V(), V(), V(), V(), V()], tp = [V(), V(), V(), V(), V()];
   return {
-    key: 'bird', root, height: 5.4, radius: 2.4, speed: 2.5, stride: 1.75, say: 'HONK!', eyeY: 2.9, treat: birdTreat, cap: birdCap, bat: birdBat,
+    key: 'bird', root, height: 5.4, radius: 2.4, speed: 2.5, stride: 1.75, say: 'HONK!', profile: true, eyeY: 2.9, treat: birdTreat, cap: birdCap, bat: birdBat,
     pose(t, ph, w, tr, dt, ea, act) {
       const b22 = act ? 1 : 0, A = act ? act.bat : 0;
       const TAU = Math.PI * 2, hop = tr > 0 ? Math.abs(Math.sin(tr * TAU * 1.5)) * .55 * Math.min(1, tr * 4) : 0;

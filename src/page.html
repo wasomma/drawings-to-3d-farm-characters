@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crayon farm parade</title>
-<meta name="claude:search" content="An interactive 3D picture-book scene. Six characters made from hand-drawn crayon sketches (a long-necked bird, a small worried person in enormous shoes, a tall robot, a heart-headed creature with a stitched mouth, a wide-headed one full of teeth, and a winged one in striped flippers) walk a path around a sunny farm with a barn, windmill, pond, sheep and sunflowers. Follow each one, steer with arrow keys or taps, and tap them to see what they do. Nursery tunes play, and now and then everyone stops for a Gaytime ice cream. A Cricket button turns the farm into an Australian cricket oval where the robot bowls, two bat and three field. Works like a small toy or walking game.">
+<meta name="claude:search" content="An interactive 3D picture-book scene. Fourteen characters made from hand-drawn crayon sketches (among them a long-necked bird, a tiny person in enormous shoes, a tall robot, a troll, a skateboarder, a one-eyed creature and a walking bowl of noodles) walk a path around a sunny farm with a barn, windmill, pond, sheep and sunflowers. Follow each one, steer with arrow keys or taps, and tap them to see what they do. Nursery tunes play, and now and then everyone stops for a Gaytime ice cream. A Cricket button turns the farm into an Australian cricket oval where the robot bowls, two bat, one umpires and the rest field. Works like a small toy or walking game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap">
 <style>
 :root{color-scheme:light}
@@ -22,22 +22,22 @@ header button[aria-pressed=false]{background:#dfe6e6;color:#4d5878;text-decorati
 header button{min-height:44px;min-width:78px;padding:4px 14px;border-radius:15px 19px 13px 20px;white-space:nowrap}
 footer{position:absolute;inset:auto 0 0;padding:0 12px 14px;display:grid;justify-items:center;gap:8px;pointer-events:none}
 #tip{margin:0;padding:3px 14px;background:#fffdf6e8;border-radius:12px;text-align:center;text-wrap:balance}
-#cards{display:flex;gap:10px;align-items:flex-end;max-width:100%}
-#cards button{padding:6px 6px 4px;border-color:#fffdf6;border-radius:4px;width:104px;box-shadow:0 3px 0 #0002,0 6px 14px #1a3a4a44;transition:transform .18s}
+#cards{display:flex;gap:10px;align-items:flex-end;max-width:100%;pointer-events:auto}
+#strip{display:flex;gap:4px;align-items:flex-end;overflow-x:auto;overscroll-behavior-x:contain;padding:12px 4px 6px;margin-bottom:-6px;scrollbar-width:thin;scrollbar-color:#26357f55 #0000}#strip button{flex:none;padding-inline:1px;letter-spacing:0;white-space:nowrap}#strip span{font-size:.88em}
+#cards button{padding:6px 6px 4px;border-color:#fffdf6;border-radius:4px;width:68px;font-size:14px;box-shadow:0 3px 0 #0002,0 6px 14px #1a3a4a44;transition:transform .18s}
 #cards button:nth-child(1){transform:rotate(-2deg)}#cards button:nth-child(2){transform:rotate(1.6deg)}#cards button:nth-child(3){transform:rotate(-1.2deg)}#cards button:nth-child(4){transform:rotate(2deg)}#cards button:nth-child(5){transform:rotate(-1.6deg)}#cards button:nth-child(6){transform:rotate(1.2deg)}#cards button:nth-child(7){transform:rotate(-1.8deg)}
 #cards button[aria-pressed=true]{border-color:#e06a22;transform:translateY(-8px)}
-#extra{display:grid;gap:6px;margin-left:6px}#cards #extra button{display:flex;align-items:center;justify-content:center;gap:6px;width:132px;min-height:50px;padding:3px 10px 3px 6px;background:#ffe9b8;transform:none}#cards #extra #cricket{background:#cfeebb}#cards #extra button:active{transform:scale(.95)}#cards #extra button[aria-pressed=true]{border-color:#1f7a4d}#cards #extra button:disabled{opacity:.55;cursor:default}#extra svg{width:38px;height:38px;flex:none}
+#extra{display:grid;gap:6px;flex:none}#cards #extra button{display:flex;align-items:center;justify-content:center;gap:5px;width:118px;min-height:44px;font-size:18px;padding:3px 10px 3px 6px;background:#ffe9b8;transform:none}#cards #extra #cricket{background:#cfeebb}#cards #extra button:active{transform:scale(.95)}#cards #extra button[aria-pressed=true]{border-color:#1f7a4d}#cards #extra button:disabled{opacity:.55;cursor:default}#extra svg{width:32px;height:34px;flex:none}
 #wipe{position:absolute;inset:0;background:#fffdf6;opacity:0;pointer-events:none;transition:opacity .34s}#wipe.on{opacity:1;pointer-events:auto}
-#cards img{display:block;width:100%;height:72px;object-fit:contain;pointer-events:none}
-#cards .all{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;height:72px}#cards .all img{width:31%;height:50%}
+#cards img{display:block;width:100%;height:62px;object-fit:contain;pointer-events:none}
+#cards .all{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;height:62px}#cards .all img{width:31%;height:50%}
 #cards span{display:block;white-space:nowrap}
 #say{position:absolute;left:0;top:0;padding:4px 20px 6px;background:#fffdf6;border:3px solid;border-radius:26px 30px 24px 32px;font-size:clamp(26px,4vw,40px);line-height:1.1;white-space:nowrap;pointer-events:none;color:#26357f}
 #say[data-k=bird]{color:#c4540f}#say[data-k=shoes],#say[data-k=teeth]{color:#4f7d1c}#say[data-k=wings]{color:#1c66a8}#say[data-k=robot]{color:#26357f}#say[data-k=heart]{color:#14508f}#say[hidden]{display:none}
 #wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:26px;padding:24px;background:#bfe4ee}
-@media(max-width:940px){#cards{gap:7px}#cards button{width:82px;font-size:16px}#cards img,#cards .all{height:58px}#cards #extra button{width:112px;min-height:42px}#extra svg{width:30px;height:32px}}
-@media(max-width:740px) and (min-height:481px){#cards{display:grid;grid-template-columns:repeat(4,minmax(0,104px));gap:6px;width:100%;max-width:440px;align-items:stretch}#cards button,#cards #extra button{width:100%}#cards img,#cards .all{height:46px}#extra{margin:0;gap:4px}#cards #extra button{min-height:0;gap:3px;padding:1px 3px}#extra svg{width:22px;height:26px}footer{padding-bottom:8px}}
-@media(max-width:560px){body{font-size:16px}#cards button{padding:3px 2px 1px;font-size:clamp(13px,3.8vw,16px)}header{padding:12px}header button{min-width:0;padding:4px 8px}h1{font-size:28px}header div{gap:6px}}
-@media(max-height:480px){#tip{display:none}#cards img,#cards .all{height:38px}#cards #extra button{width:100px;min-height:32px;font-size:15px}#extra svg{width:24px;height:24px}#cards button{width:70px;font-size:14px}}
+@media(max-width:740px) and (min-height:481px){#cards{flex-direction:column-reverse;align-items:center;gap:2px;width:100%}#strip{max-width:100%;padding-inline:8px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#0000,#000 14px calc(100% - 26px),#0000);mask-image:linear-gradient(90deg,#0000,#000 14px calc(100% - 26px),#0000)}#extra{grid-auto-flow:column;gap:10px}footer{padding:0 0 8px;gap:6px}#tip{margin-inline:12px}}
+@media(max-width:560px){body{font-size:16px}header{padding:12px}header button{min-width:0;padding:4px 8px}h1{font-size:28px}header div{gap:6px}}
+@media(max-height:480px){#tip{display:none}footer{padding-bottom:6px}#strip{padding-top:8px}#cards img,#cards .all{height:36px}#cards #extra button{width:96px;min-height:32px;font-size:15px}#extra svg{width:24px;height:24px}#strip button{width:58px;font-size:13px}#strip button[aria-pressed=true]{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){#cards button{transition:none}}
 </style>
 </head>
@@ -48,6 +48,7 @@ footer{position:absolute;inset:auto 0 0;padding:0 12px 14px;display:grid;justify
   <footer>
     <p id="tip">Tap a character to say hello. Tap the grass to send them there.</p>
     <nav id="cards" aria-label="Who to follow">
+      <div id="strip">
       <button data-k="all" aria-pressed="true"><div class="all"></div><span>Everyone</span></button>
       <button data-k="bird" aria-pressed="false"><img src="{{bird}}" alt="Crayon drawing of a long-necked bird with two bodies"><span>The bird</span></button>
       <button data-k="shoes" aria-pressed="false"><img src="{{shoes}}" alt="Crayon drawing of a tiny frowning person in giant shoes"><span>Big shoes</span></button>
@@ -55,6 +56,15 @@ footer{position:absolute;inset:auto 0 0;padding:0 12px 14px;display:grid;justify
       <button data-k="heart" aria-pressed="false"><img src="{{heart}}" alt="Crayon drawing of a big round body with a heart for a head"><span>Heart head</span></button>
       <button data-k="teeth" aria-pressed="false"><img src="{{teeth}}" alt="Crayon drawing of a wide green head full of teeth on a red chest"><span>Big teeth</span></button>
       <button data-k="wings" aria-pressed="false"><img src="{{wings}}" alt="Crayon drawing of a winged creature with big striped flippers"><span>Flippers</span></button>
+      <button data-k="santa" aria-pressed="false"><img src="{{santa}}" alt="Crayon drawing of an elf in a floppy Santa hat with enormous clawed haunches"><span>Santa hat</span></button>
+      <button data-k="muscles" aria-pressed="false"><img src="{{muscles}}" alt="Crayon drawing of a muscly blue body in green shorts with giant bare feet"><span>Muscles</span></button>
+      <button data-k="sleepy" aria-pressed="false"><img src="{{sleepy}}" alt="Crayon drawing of a sleeping square head on a scribbled brown body"><span>Sleepy</span></button>
+      <button data-k="troll" aria-pressed="false"><img src="{{troll}}" alt="Crayon drawing of a pointy-eared troll in a green bikini"><span>Troll</span></button>
+      <button data-k="skater" aria-pressed="false"><img src="{{skater}}" alt="Crayon drawing of a long-armed kid riding a skateboard"><span>Skater</span></button>
+      <button data-k="oneeye" aria-pressed="false"><img src="{{oneeye}}" alt="Crayon drawing of a one-eyed creature with floating ears and one long pink arm"><span>One eye</span></button>
+      <button data-k="noodles" aria-pressed="false"><img src="{{noodles}}" alt="Crayon drawing of a steaming bowl of noodles on two very different legs"><span>Noodles</span></button>
+      <button data-k="wheels" aria-pressed="false"><img src="{{wheels}}" alt="Crayon drawing of a beaky character on five little wheels holding a balancing pole"><span>Wheels</span></button>
+      </div>
       <div id="extra"><button id="treat"><svg viewBox="0 0 72 72" aria-hidden="true"><g transform="rotate(12 36 36)" stroke="#6b3c1c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M32 50h8v17q-4 4-8 0z" fill="#f0d7a4"/><path d="M20 20Q20 5 36 5 41 5 45 8 41 14 47 17 46 23 52 24V52H20z" fill="#fff4d2"/><path d="M20 20Q20 5 36 5 38 5 39 6 35 15 42 20 41 28 52 30V53H20z" fill="#cf9140"/><path d="M27 17l3 2M34 13l-1 3M27 29l3-2M36 27l2 3M44 37l3-2M28 40l2 3M38 41l3-1M46 46l-3 1M31 48l3-1M25 47l1 1" fill="none" stroke="#8a5222"/></g></svg><span>Gaytime!</span></button>
       <button id="cricket" aria-pressed="false"><svg viewBox="0 0 72 72" aria-hidden="true"><g stroke="#5e3a14" stroke-width="3" stroke-linejoin="round"><path d="M52 6l7 7-16 17-8-7z" fill="#1f7a4d"/><path d="M34 22l12 11-24 28q-5 5-11-1-5-6 0-11z" fill="#f6dfa8"/><path d="M27 32l11 10" stroke="#e0a800" stroke-width="4"/><circle cx="54" cy="53" r="10" fill="#d8322c"/><path d="M48 46q8 5 11 14" fill="none" stroke="#fff" stroke-width="2.5"/></g></svg><span>Cricket</span></button></div>
     </nav>

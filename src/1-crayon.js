@@ -144,7 +144,7 @@ const G = {
   tube: (r1, r2, h, n = 16) => new THREE.CylinderGeometry(r1, r2, h, n),
   cone: (r, h, n = 14) => new THREE.ConeGeometry(r, h, n),
   ring: (r, t, arc = Math.PI * 2, n = 24) => new THREE.TorusGeometry(r, t, 8, n, arc),
-  wire: (pts, r, n = 40, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p)), closed), n, r, 7, closed),
+  wire: (pts, r, n = 40, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p)), closed), n, r, r < .06 ? 5 : 7, closed),
 };
 
 // Puff up a traced outline like a balloon, so the silhouette is exactly the one on the paper.

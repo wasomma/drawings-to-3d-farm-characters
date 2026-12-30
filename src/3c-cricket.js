@@ -91,12 +91,25 @@ function setCricket(on) {
   nextTreat = Math.max(nextTreat, 12); cam.first = true; pick('all');
 }
 const FACE = { bowl: Math.atan2(ALONG.x, ALONG.z), bat: Math.atan2(ACROSS.x, ACROSS.z) };
-const FIELD = { teeth: [13.6, -.6], heart: [3.5, -14], wings: [-6, -14.5] }; // the wicketkeeper and two fielders
+// Where everyone stands: a full side of eleven with the bowler, plus an umpire. The batter faces the camera, so that is the off side.
+const FIELD = {
+  santa: [-13.2, .9], // umpire, behind the bowler's stumps
+  teeth: [13.8, -.7], // wicketkeeper
+  sleepy: [13.6, 4.4], // first slip
+  troll: [7.5, 13.5], // point
+  noodles: [-1, 13.8], // cover
+  wheels: [-9.5, 13.6], // mid-off
+  heart: [-10.5, -11.5], // mid-on
+  muscles: [-1.5, -12.5], // mid-wicket
+  oneeye: [7.2, -13.8], // square leg
+  skater: [16.4, -12], // fine leg, on the boundary
+  wings: [2.5, -20.4], // deep mid-wicket, for catching the big ones
+};
 const eyeing = (u, v, tu, tv) => { const a = at22(u, v), b = at22(tu, tv); return Math.atan2(b.x - a.x, b.z - a.z); };
-const post = c => FIELD[c.key] ? [...FIELD[c.key], eyeing(...FIELD[c.key], c.key === 'teeth' ? 0 : 7, 0)] : c.key === 'robot' ? [MARK, -3, FACE.bowl] : c === game.order[0] ? [7.3, -REACH[c.key], FACE.bat] : [-9.8, 5.4, FACE.bat + turn(FACE.bat, FACE.bowl) * .45];
+const post = c => FIELD[c.key] ? [...FIELD[c.key], eyeing(...FIELD[c.key], c.key === 'teeth' || c.key === 'sleepy' ? -4 : 7, 0)] : c.key === 'robot' ? [MARK, -3, FACE.bowl] : c === game.order[0] ? [7.3, -REACH[c.key], FACE.bat] : [-9.8, 5.4, FACE.bat + turn(FACE.bat, FACE.bowl) * .45];
 function stroll(c, dt, [u, v, yaw], pace = 1.7) { // walk to a spot on the pitch, then turn to face the right way
   const goal = at22(u, v), pu = c.x * ALONG.x + c.z * ALONG.z, far = Math.abs(u - pu); let dx = goal.x - c.x, dz = goal.z - c.z; const d = Math.hypot(dx, dz); let want = 0, face = yaw;
-  if (d > .35) { if (far > 5 && c.key !== 'robot') { const l = at22(pu + Math.sign(u - pu) * 4, u > pu ? 6 : -1.5); dx = l.x - c.x; dz = l.z - c.z; } face = Math.atan2(dx, dz); want = c.speed * pace * clamp(d / 2, .3, 1) * (Math.abs(turn(c.yaw, face)) > 1.2 ? .25 : 1); }
+  if (d > .35) { if (far > 5 && game.order.includes(c)) { const l = at22(pu + Math.sign(u - pu) * 4, u > pu ? 6 : -1.5); dx = l.x - c.x; dz = l.z - c.z; } face = Math.atan2(dx, dz); want = c.speed * pace * clamp(d / 2, .3, 1) * (Math.abs(turn(c.yaw, face)) > 1.2 ? .25 : 1); }
   else { c.x += dx * Math.min(1, dt * 5); c.z += dz * Math.min(1, dt * 5); }
   c.v += (want - c.v) * Math.min(1, dt * 7); c.yaw += clamp(turn(c.yaw, face), -1.2, 1.2) * Math.min(1, dt * 4.5); c.x += Math.sin(c.yaw) * c.v * dt; c.z += Math.cos(c.yaw) * c.v * dt;
   stride(c, dt); return d <= .35 && Math.abs(turn(c.yaw, yaw)) < .12;
@@ -107,13 +120,19 @@ function smack() {
   const roll = Math.random(), kind = game.balls === 1 || roll < .42 ? 'six' : roll < .84 ? 'four' : 'pop', side = Math.random() < .86 ? -rnd2(.85, 2.25) : rnd2(.55, .8);
   const dir = ALONG.clone().multiplyScalar(-Math.cos(side)).addScaledVector(ACROSS, Math.sin(side)), [h, up] = { six: [rnd2(14, 17), rnd2(17, 20)], four: [rnd2(17, 20), rnd2(3, 5)], pop: [rnd2(7, 9), rnd2(12, 14)] }[kind];
   game.vel.copy(dir).multiplyScalar(h).setY(up); game.hit = kind; game.bonk = false; noise('bat'); poof(cherry.position.x, cherry.position.z, 3, .7);
-  const c = game.order[0], words = { six: ['SIX!', 'SIX!', 'SEE YA!'], four: ['FOUR!', 'FOUR!', 'TOO EASY!'], pop: ['GOOD SHOT!', 'NO WORRIES!'] }[kind]; speak(c, words[Math.floor(Math.random() * words.length)]); if (kind !== 'pop') { noise('cheer'); for (const c of cast.slice(3)) if (!c.tr && (c.key === 'wings' || kind === 'six')) c.tr = .001; }
+  { const land = cherry.position.clone().addScaledVector(game.vel, kind === 'pop' ? 1.5 : .8); game.chaser = cast.slice(3).filter(c => !['santa', 'teeth', 'sleepy'].includes(c.key)).sort((a, b) => Math.hypot(a.x - land.x, a.z - land.z) - Math.hypot(b.x - land.x, b.z - land.z))[0]; }
+  const c = game.order[0], words = { six: ['SIX!', 'SIX!', 'SEE YA!'], four: ['FOUR!', 'FOUR!', 'TOO EASY!'], pop: ['GOOD SHOT!', 'NO WORRIES!'] }[kind]; speak(c, words[Math.floor(Math.random() * words.length)]); if (kind !== 'pop') { noise('cheer'); for (const c of cast.slice(3)) if (!c.tr && c.key !== 'santa' && c !== game.chaser && Math.random() < (kind === 'six' ? .7 : .2)) c.tr = .001; }
 }
 const rnd2 = (a, b) => a + Math.random() * (b - a);
 function play(dt, t) {
   const bowler = cast[2], [bat, other] = game.order, G_ = 15; game.t += dt; game.tau += dt;
   let arm = 0, armW = 0;
-  if (game.s !== 'walk') for (const c of cast.slice(3)) { const p = post(c), b = cherry.position, d = Math.hypot(b.x - c.x, b.z - c.z); if (game.s === 'hit' && d > 2) p[2] = Math.atan2(b.x - c.x, b.z - c.z); stroll(c, dt, p); }
+  const live = game.s === 'hit';
+  if (game.s !== 'walk') for (const c of cast.slice(3)) { // everyone watches the ball, and the nearest one trots after it
+    const p = post(c), b = cherry.position, dx = b.x - c.x, dz = b.z - c.z; if (live && Math.hypot(dx, dz) > 2) p[2] = Math.atan2(dx, dz);
+    if (live && c === game.chaser && game.t > .25) { const bu = b.x * ALONG.x + b.z * ALONG.z, bv = b.x * ACROSS.x + b.z * ACROSS.z, du = bu - p[0], dv = bv - p[1], d = Math.hypot(du, dv) || 1, m = clamp(d - 1.6, 0, 5.5); p[0] += du / d * m; p[1] += dv / d * m; const r = Math.hypot(p[0], p[1]); if (r > 21.4) { p[0] *= 21.4 / r; p[1] *= 21.4 / r; } }
+    stroll(c, dt, p, 2.1);
+  }
   for (const c of cast.slice(3)) if (c.tr > 0 && (c.tr += dt / 2.1) >= 1) c.tr = 0;
   if (game.s === 'walk') {
     const ok = cast.map(c => stroll(c, dt, post(c))).every(Boolean); cherry.visible = true; if (ok && game.t > .9) { game.s = 'run'; game.t = 0; }
@@ -139,6 +158,7 @@ function play(dt, t) {
     if (game.t > 4.1) { game.s = 'walk'; game.t = 0; game.said = 0; cherry.visible = false; if (game.balls % 3 === 0) game.order.reverse(); }
   }
   const moving = game.s === 'fly' || game.s === 'hit'; for (let i = streak.length - 1; i > 0; i--) streak[i].position.lerp(streak[i - 1].position, Math.min(1, dt * 42)); streak[0].position.copy(cherry.position); streak.forEach((m, i) => m.visible = i > 0 && moving && (game.s === 'fly' || game.vel.lengthSq() > 9)); cherry.rotation.x += moving ? dt * 14 : 0;
+  { const u = cast.find(c => c.key === 'santa'); u.act.six = game.hit === 'six'; u.act.sig = live && game.hit !== 'pop' ? smooth(.5, .9, game.t) * (1 - smooth(3.1, 3.6, game.t)) : 0; }
   const joy = game.s === 'hit' && game.hit !== 'pop' ? Math.min(1, game.t * 3) * (1 - smooth(2.4, 3.2, game.t)) : 0; for (const { m, y, i } of roos) m.position.y = y + Math.abs(Math.sin(t * 6.5 + i * 1.3)) * 1.5 * joy;
 }
 function holdBall() { // before release the ball rides in the robot's claw
@@ -146,9 +166,9 @@ function holdBall() { // before release the ball rides in the robot's claw
 }
 function watch(dt) { // television camera: high and side-on when there's room, behind the bowler on a phone
   const wide = smooth(.6, 1.35, camera.aspect), side = mix(.24, .75, wide), c = cast.find(c => c.key === who), b = cherry.position, e = cam.first ? 1 : 1 - Math.exp(-dt * 2.6);
-  let dist = mix(35, 29, wide), p = mix(.23, .2, wide);
+  let dist = mix(43, 38, wide), p = mix(.36, .33, wide);
   if (c) { tmp.set(c.x, c.height * .52, c.z); dist = c.key === 'robot' ? 19 : 14.5; dist *= mix(1.3, 1, wide); p = .12; }
-  else { tmp.copy(at22(mix(-1, -4.9, wide), 0, 2.4)); if (game.s === 'hit') tmp.lerp(tmp2.set(b.x, Math.min(b.y, 12), b.z), .3 * smooth(0, .5, game.t) * (1 - smooth(3, 4, game.t))); }
+  else { tmp.copy(at22(mix(1, .5, wide), mix(0, -1.5, wide), 1.6)); if (game.s === 'hit') tmp.lerp(tmp2.set(b.x, Math.min(b.y, 12), b.z), .13 * smooth(0, .5, game.t) * (1 - smooth(3, 4, game.t))); }
   const yaw = Math.atan2(-ALONG.x * Math.cos(side) + ACROSS.x * Math.sin(side), -ALONG.z * Math.cos(side) + ACROSS.z * Math.sin(side));
   cam.at.lerp(tmp, e); cam.dist += (dist - cam.dist) * e; cam.yaw += turn(cam.yaw, yaw) * e; cam.first = false;
   const y = cam.yaw + cam.uy, q = clamp(p + cam.up, .02, 1.2), d = cam.dist * cam.zoom; camera.position.set(cam.at.x + Math.sin(y) * Math.cos(q) * d, cam.at.y + Math.sin(q) * d + .6, cam.at.z + Math.cos(y) * Math.cos(q) * d); camera.position.y = Math.max(camera.position.y, height(camera.position.x, camera.position.z) + .9); camera.lookAt(cam.at);

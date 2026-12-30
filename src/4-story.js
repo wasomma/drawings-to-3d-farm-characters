@@ -7,9 +7,9 @@ let W = 1, H = 1, ratio = Math.min(devicePixelRatio || 1, 2);
 function fit() { W = stage.clientWidth || 1; H = stage.clientHeight || 1; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
 const seen = new ResizeObserver(fit); seen.observe(stage); fit();
 
-const cast = [makeBird(), makeShoes(), makeRobot(), makeHeart(), makeTeeth(), makeWings()];
+const cast = [makeBird(), makeShoes(), makeRobot(), makeHeart(), makeTeeth(), makeWings(), makeSanta(), makeMuscles(), makeSleepy(), makeTroll(), makeSkater(), makeOneEye(), makeNoodles(), makeWheels()];
 const parade = { a: 0, v: 2.5 }, tmp = V(), tmp2 = V();
-const LINE = ['bird', 'shoes', 'heart', 'robot', 'teeth', 'wings'], GAP = .13, MID = (LINE.length - 1) / 2 * GAP; // marching order, two by two and staggered
+const LINE = ['bird', 'shoes', 'heart', 'robot', 'skater', 'santa', 'teeth', 'wings', 'oneeye', 'noodles', 'troll', 'muscles', 'wheels', 'sleepy'], GAP = .094, MID = (LINE.length - 1) / 2 * GAP; // marching order, two by two and staggered
 const lane = (c, a, out) => { const r = pathR(a) + c.side; return out.set(Math.cos(a) * r, 0, Math.sin(a) * r); };
 function fallIn(c) { const a = parade.a + c.slot; lane(c, a, tmp); lane(c, a - .02, tmp2); Object.assign(c, { x: tmp.x, z: tmp.z, yaw: Math.atan2(tmp2.x - tmp.x, tmp2.z - tmp.z) }); }
 cast.forEach((c, i) => {
@@ -42,7 +42,7 @@ function walk(c, dt) {
     face = d > 7 ? Math.atan2(dx, dz) : Math.atan2(tmp2.x - c.x, tmp2.z - c.z);
     want = d > 7 ? c.speed * 2 : clamp(parade.v + ahead * .9, .2, c.speed * 2);
   }
-  if (c.tr > 0) { c.tr += dt / 2.1; if (c.tr >= 1) c.tr = 0; if (c.key !== 'bird') want *= .15; }
+  if (c.tr > 0) { c.tr += dt / 2.1; if (c.tr >= 1) c.tr = 0; if (c.key !== 'bird' && c.key !== 'skater') want *= .15; }
   for (const b of BLOCKS) { // lean around things instead of bumping into them
     const dx = b.x - c.x, dz = b.z - c.z, d = Math.hypot(dx, dz), R = b.r + c.radius * .75; if (d > R + 3.5 || !want) continue;
     const off = turn(Math.atan2(dx, dz), face); if (Math.abs(off) < 1.5) face += (off >= 0 ? 1 : -1) * (1.5 - Math.abs(off)) * clamp(1 - (d - R) / 3.5, 0, 1);
@@ -83,6 +83,14 @@ function noise(k) {
     if (k === 'heart') { note('triangle', 196, 175, 0, .3, .22); note('triangle', 175, 262, .36, .5, .22); note('sine', 98, 131, .36, .5, .12); }
     if (k === 'teeth') for (const at of [.12, .62, 1.12, 1.62]) { note('square', 1500, 500, at, .05, .1); note('triangle', 260, 90, at, .1, .3); }
     if (k === 'wings') for (let i = 0; i < 8; i++) { const t = ac.currentTime + .15 + i * .2, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = band.hiss; s.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(220, t + .16); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.2, t + .04); g.gain.exponentialRampToValueAtTime(.001, t + .17); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + .2); }
+    if (k === 'santa') for (const at of [.1, .62, 1.14]) { note('triangle', 208, 150, at, .34, .32); note('sine', 104, 75, at, .34, .2); }
+    if (k === 'muscles') { note('sawtooth', 95, 150, .1, .5, .07); note('sawtooth', 110, 190, .8, .6, .08); }
+    if (k === 'sleepy') { note('sawtooth', 70, 95, 0, .55, .06); note('sine', 700, 1250, .6, .1, .1); note('sine', 500, 1400, .75, .2, .12); }
+    if (k === 'troll') for (const [f, at, l] of [[392, .5, .12], [392, .65, .12], [523, .8, .7], [659, .8, .7], [784, .8, .7]]) note('square', f, f, at, l, .035);
+    if (k === 'skater') { note('triangle', 420, 90, .35, .08, .3); note('sawtooth', 200, 620, .42, .5, .03); note('triangle', 300, 70, 1.35, .12, .4); }
+    if (k === 'oneeye') { note('sine', 880, 660, .1, .2, .12); note('sine', 520, 1300, 1, .28, .16); }
+    if (k === 'noodles') { note('sine', 300, 1500, .15, 1.1, .1); note('sine', 330, 1650, .2, 1.05, .06); note('sine', 1500, 300, 1.35, .1, .14); }
+    if (k === 'wheels') { note('triangle', 330, 1050, 0, .9, .16); note('triangle', 1050, 420, .9, .8, .14); }
     if (k === 'robot') [523, 784, 392, 659, 988, 523].forEach((f, i) => note('square', f, f, i * .17, .13, .045));
   } catch { }
 }
@@ -91,7 +99,7 @@ function trick(c, loud) { if (c.tr) return; if (c.eat) return speak(c, 'YUM!'); 
 
 // Gaytime breaks: every so often, or whenever someone presses the button
 let nextTreat = 9;
-function treats() { if (cast.some(c => c.eat)) return; nextTreat = 34 + Math.random() * 14; cast.forEach((c, i) => { if (c.tr) c.tr = 0; c.goal = null; c.free = 0; c.eat = .001 + i * -.35; c.bites = 0; c.eatYaw = c.yaw + (c.key === 'bird' ? 0 : .55); }); mark.visible = false; speak(cast.find(c => c.key === who) || cast[0], 'Gaytime!'); }
+function treats() { if (cast.some(c => c.eat)) return; nextTreat = 34 + Math.random() * 14; cast.forEach((c, i) => { if (c.tr) c.tr = 0; c.goal = null; c.free = 0; c.eat = .001 + i * -.15; c.bites = 0; c.eatYaw = c.yaw + (c.profile ? 0 : .55); }); mark.visible = false; speak(cast.find(c => c.key === who) || cast[0], 'Gaytime!'); }
 const crumbs = [...Array(36)].map((_, i) => { const m = new Kit().add(G.box(.13, .1, .09), ['#f0c878', '#cf9140', '#7a4524'][i % 3]).mesh({ shadow: false }); m.visible = false; scene.add(m); return { m, v: V(), t: 0 }; }); let cn = 0;
 function feed(c, dt) {
   if (!c.eat) return; c.eat += dt; if (!c.eat) c.eat = .001; const f = eating(Math.max(0, c.eat)), g = c.treat; g.visible = f.h > .06; g.stage(f.n); g.scale.setScalar(g.size * Math.max(.01, smooth(.05, .5, f.h)));
@@ -105,13 +113,13 @@ function feed(c, dt) {
 
 // Camera: walks backward just inside the ring, so the farm goes by behind them
 const cam = { yaw: 0, at: V(), dist: 24, uy: 0, up: 0, zoom: 1, idle: 0, first: true };
-const VIEW = { all: [1.05, 25, .15], bird: [1.0, 13, .12], shoes: [.8, 16, .12], robot: [.85, 19, .1], heart: [.75, 15, .11], teeth: [.7, 15.5, .11], wings: [.75, 16.5, .11] };
+const VIEW = { all: [1.47, 34, .17], bird: [1.0, 13, .12], shoes: [.8, 16, .12], robot: [.85, 19, .1], heart: [.75, 15, .11], teeth: [.7, 15.5, .11], wings: [.75, 16.5, .11] };
 function aim(dt) {
   if (game.on) return watch(dt);
-  const c = cast.find(c => c.key === who), v = VIEW[who || 'all']; let yaw, h;
-  const narrow = clamp(1.25 / camera.aspect, 1, who ? 1.35 : 2.05);
-  if (c) { tmp.set(c.x, 0, c.z); yaw = c.eat && c.key !== 'bird' ? c.eatYaw - .55 : c.yaw; /* stay put while they turn to show off */ h = c.height * .5 + (c.lift || 0) * .7; }
-  else { onPath(parade.a + MID, tmp); onPath(parade.a + MID - .02, tmp2); yaw = Math.atan2(tmp2.x - tmp.x, tmp2.z - tmp.z); let n = 0; const m = V(); for (const q of cast) if (Math.hypot(q.x - tmp.x, q.z - tmp.z) < 18) { m.x += q.x; m.z += q.z; n++; } if (n) { tmp.x = m.x / n; tmp.z = m.z / n; } h = 4.1; }
+  const c = cast.find(c => c.key === who), v = VIEW[who || 'all'] || [.75, 16, .11]; let yaw, h;
+  const narrow = clamp(1.25 / camera.aspect, 1, 1.35);
+  if (c) { tmp.set(c.x, 0, c.z); yaw = c.eat && !c.profile ? c.eatYaw - .55 : c.yaw; /* stay put while they turn to show off */ h = c.height * .5 + (c.lift || 0) * .7; }
+  else { const at = parade.a + MID + (camera.aspect < 1.2 ? Math.sin(clock.value * .16 - 1.3) * MID * .72 : 0); /* a narrow screen strolls up and down the line */ onPath(at, tmp); onPath(at - .02, tmp2); yaw = Math.atan2(tmp2.x - tmp.x, tmp2.z - tmp.z); let n = 0; const m = V(); for (const q of cast) if (Math.hypot(q.x - tmp.x, q.z - tmp.z) < (camera.aspect < 1.2 ? 9 : 24)) { m.x += q.x; m.z += q.z; n++; } if (n) { tmp.x = m.x / n; tmp.z = m.z / n; } h = 4.1; }
   const e = cam.first ? 1 : 1 - Math.exp(-dt * (c ? 3 : 2.2)), ey = cam.first ? 1 : 1 - Math.exp(-dt * 1.1);
   tmp.y = height(tmp.x, tmp.z) + h - .06 * v[1] * narrow; cam.at.lerp(tmp, e); cam.yaw += turn(cam.yaw, yaw + v[0]) * ey; cam.dist += (v[1] * narrow * (!c && camera.aspect > 1.2 && cast.some(q => q.eat) ? .8 : 1) - cam.dist) * (c ? e : e * .6 + (cam.first ? .4 : 0)); cam.first = false;
   const y = cam.yaw + cam.uy, p = clamp(v[2] + cam.up, .02, 1.2), d = cam.dist * cam.zoom;
@@ -119,11 +127,12 @@ function aim(dt) {
   camera.position.y = Math.max(camera.position.y, height(camera.position.x, camera.position.z) + .9); camera.lookAt(cam.at);
 }
 
-function pick(k) { who = k === 'all' || who === k ? null : k; cam.uy = cam.up = 0; cam.zoom = 1; document.querySelectorAll('#cards [data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === (who || 'all')))); $('tip').textContent = game.on ? TIPS.cricket : who ? TIPS.one : TIPS.all; }
-const touch = matchMedia('(pointer: coarse)').matches, TIPS = { cricket: 'The robot bowls, the bird and Big shoes bat, and the others field. Drag to look around.', all: 'Tap a character to say hello. Tap the grass to send them there.', one: touch ? 'Tap the grass to send them there. Drag to look around.' : 'Arrow keys walk. Click the grass to send them there. Drag to look around.' };
+function pick(k) { who = k === 'all' || who === k ? null : k; cam.uy = cam.up = 0; cam.zoom = 1; document.querySelectorAll('#cards [data-k]').forEach(b => { const on = b.dataset.k === (who || 'all'), s = $('strip'); b.setAttribute('aria-pressed', String(on)); if (on) s.scrollTo({ left: b.offsetLeft - (s.clientWidth - b.offsetWidth) / 2 }); }); $('tip').textContent = game.on ? TIPS.cricket : who ? TIPS.one : TIPS.all; }
+const touch = matchMedia('(pointer: coarse)').matches, TIPS = { cricket: 'The robot bowls, the bird and Big shoes bat, and Santa hat is the umpire. Drag to look around.', all: 'Tap a character to say hello. Tap the grass to send them there.', one: touch ? 'Tap the grass to send them there. Drag to look around.' : 'Arrow keys walk. Click the grass to send them there. Drag to look around.' };
 $('cards').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.id === 'cricket') toggleCricket(); else if (b?.id === 'treat') { paused = false; showPause(); treats(); } else if (b) pick(b.dataset.k); });
 $('tip').textContent = TIPS.all;
-document.querySelector('#cards .all').append(...[...document.querySelectorAll('#cards button > img')].map(i => Object.assign(i.cloneNode(), { alt: '' }))); // Everyone's card reuses the six drawings
+document.querySelector('#cards .all').append(...[...document.querySelectorAll('#cards button > img')].filter((_, i) => [0, 3, 5, 6, 9, 12].includes(i)).map(i => Object.assign(i.cloneNode(), { alt: '' }))); // Everyone's card shows six of them
+$('strip').addEventListener('wheel', e => { if (e.deltaY && !e.deltaX) { $('strip').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 let wiping = false;
 function toggleCricket() { // a sheet of paper covers the farm while it changes
   if (wiping) return; wiping = true; const w = $('wipe'); w.classList.add('on');
@@ -154,13 +163,14 @@ function tap(x, y) {
   if (hit) return trick(hit, true);
   const p = ray.intersectObject(scene.getObjectByName('land'))[0]; if (!p || Math.hypot(p.point.x, p.point.z) > 60) return;
   const P = p.point; mark.position.set(P.x, height(P.x, P.z) + .12, P.z); mark.visible = true; mark.userData.t = 0;
-  (who ? cast.filter(c => c.key === who) : cast).forEach((c, i) => { const a = i * 1.047 + .5, r = who ? 0 : 5; c.free = 0; c.goal = { x: P.x + Math.cos(a) * r, z: P.z + Math.sin(a) * r, t: 0 }; });
+  (who ? cast.filter(c => c.key === who) : cast).forEach((c, i) => { const a = i * 2.4, r = who ? 0 : 1.5 + 2.6 * Math.sqrt(i); c.free = 0; c.goal = { x: P.x + Math.cos(a) * r, z: P.z + Math.sin(a) * r, t: 0 }; });
 }
 
 let last = 0, slow = 0, frames = 0;
 function tick(now) {
   requestAnimationFrame(tick); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw || 0, .05);
-  if (++frames > 20 && raw < .5) { slow = mix(slow, raw, .04); if (slow > .03 && ratio > 1) { ratio = Math.max(1, ratio - .5); slow = 0; frames = 0; fit(); } } // ease off on slower phones
+  if (++frames > 20 && raw < .5) { slow = mix(slow, raw, .04); if (slow > .03 && (ratio > 1 || renderer.shadowMap.autoUpdate)) { if (ratio > 1) { ratio = Math.max(1, ratio - .5); fit(); } else renderer.shadowMap.autoUpdate = false; slow = 0; frames = 0; } } // ease off on slower phones: softer first, then shadows every third frame
+  if (!renderer.shadowMap.autoUpdate && frames % 3 === 0) renderer.shadowMap.needsUpdate = true;
   advance(dt);
 }
 function advance(dt) {
@@ -176,7 +186,7 @@ function advance(dt) {
   }
   for (const c of cast) { c.root.position.set(c.x, height(c.x, c.z), c.z); c.root.rotation.y = c.yaw; if (go || !c.set) { c.pose(t, c.ph, c.w, c.tr, go, eating(Math.max(0, c.eat)), c.act); c.set = 1; } }
   if (game.on) holdBall(); aim(dt); sun.target.position.copy(cam.at); sun.position.copy(cam.at).addScaledVector(SUN_DIR, 70);
-  if (talk) { talk.t -= go; const { c } = talk, b = $('say'); const up = c.height + (c.key === 'shoes' ? .9 : c.key === 'robot' ? 1.6 : .5), y = cam.yaw + cam.uy, off = c.key === 'robot' ? -.4 : .9; // beside the head, on the right of the screen
+  if (talk) { talk.t -= go; const { c } = talk, b = $('say'); const up = c.height + (c.key === 'shoes' ? .9 : c.key === 'robot' ? 1.6 : c.key === 'noodles' ? 1.2 : .5), y = cam.yaw + cam.uy, off = c.key === 'robot' ? -.4 : .9; // beside the head, on the right of the screen
     tmp.set(c.x + Math.cos(y) * off, height(c.x, c.z) + up, c.z - Math.sin(y) * off).project(camera); b.style.transform = `translate(${clamp((tmp.x + 1) / 2 * W, 12, W - b.offsetWidth - 12)}px,${clamp((1 - tmp.y) / 2 * H - 30, 66, H - 220)}px) rotate(-4deg)`; b.hidden = talk.t <= 0 || tmp.z > 1; if (talk.t <= 0) talk = null; }
   renderer.render(scene, camera);
 }
