@@ -73,6 +73,9 @@ function noise(k) {
     wake();
     if (k === 'bird') { note('sawtooth', 330, 240, .1, .28, .09); note('sawtooth', 360, 230, .55, .4, .09); note('square', 165, 120, .55, .4, .04); }
     if (k === 'shoes') { note('sine', 140, 620, .45, .35, .2); note('triangle', 160, 50, 1.65, .3, .35); }
+    if (k === 'bat') { note('triangle', 1150, 420, 0, .09, .5); note('square', 700, 260, 0, .04, .12); }
+    if (k === 'robotbowl') { note('square', 392, 392, 0, .08, .035); note('square', 784, 784, .09, .12, .035); }
+    if (k === 'cheer') { const t = ac.currentTime + .25, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = band.hiss; s.loop = true; f.type = 'bandpass'; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1300, t + .5); f.Q.value = .8; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.11, t + .35); g.gain.exponentialRampToValueAtTime(.0005, t + 1.9); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + 2); }
     if (k === 'crunch') for (let i = 0; i < 5; i++) { const t = ac.currentTime + i * .045 + Math.random() * .02, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = band.hiss; f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 1800; f.Q.value = 1.2; g.gain.setValueAtTime(.22 - i * .035, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + .06); }
     if (k === 'robot') [523, 784, 392, 659, 988, 523].forEach((f, i) => note('square', f, f, i * .17, .13, .045));
   } catch { }
@@ -98,6 +101,7 @@ function feed(c, dt) {
 const cam = { yaw: 0, at: V(), dist: 24, uy: 0, up: 0, zoom: 1, idle: 0, first: true };
 const VIEW = { all: [.78, 23, .13], bird: [1.0, 13, .12], shoes: [.8, 16, .12], robot: [.85, 19, .1] };
 function aim(dt) {
+  if (game.on) return watch(dt);
   const c = cast.find(c => c.key === who), v = VIEW[who || 'all']; let yaw, h;
   const narrow = clamp(1.25 / camera.aspect, 1, who ? 1.35 : 2.05);
   if (c) { tmp.set(c.x, 0, c.z); yaw = c.eat && c.key !== 'bird' ? c.eatYaw - .55 : c.yaw; /* stay put while they turn to show off */ h = c.height * .5; }
@@ -109,16 +113,21 @@ function aim(dt) {
   camera.position.y = Math.max(camera.position.y, height(camera.position.x, camera.position.z) + .9); camera.lookAt(cam.at);
 }
 
-function pick(k) { who = k === 'all' || who === k ? null : k; cam.uy = cam.up = 0; cam.zoom = 1; document.querySelectorAll('#cards [data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === (who || 'all')))); $('tip').textContent = who ? TIPS.one : TIPS.all; }
-const touch = matchMedia('(pointer: coarse)').matches, TIPS = { all: 'Tap a character to say hello. Tap the grass to send them there.', one: touch ? 'Tap the grass to send them there. Drag to look around.' : 'Arrow keys walk. Click the grass to send them there. Drag to look around.' };
-$('cards').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.id === 'treat') { paused = false; showPause(); treats(); } else if (b) pick(b.dataset.k); });
+function pick(k) { who = k === 'all' || who === k ? null : k; cam.uy = cam.up = 0; cam.zoom = 1; document.querySelectorAll('#cards [data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === (who || 'all')))); $('tip').textContent = game.on ? TIPS.cricket : who ? TIPS.one : TIPS.all; }
+const touch = matchMedia('(pointer: coarse)').matches, TIPS = { cricket: 'The robot bowls. The bird and Big shoes hit it for six. Drag to look around.', all: 'Tap a character to say hello. Tap the grass to send them there.', one: touch ? 'Tap the grass to send them there. Drag to look around.' : 'Arrow keys walk. Click the grass to send them there. Drag to look around.' };
+$('cards').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.id === 'cricket') toggleCricket(); else if (b?.id === 'treat') { paused = false; showPause(); treats(); } else if (b) pick(b.dataset.k); });
 $('tip').textContent = TIPS.all;
+let wiping = false;
+function toggleCricket() { // a sheet of paper covers the farm while it changes
+  if (wiping) return; wiping = true; const w = $('wipe'); w.classList.add('on');
+  setTimeout(() => { setCricket(!game.on); const b = $('cricket'); b.setAttribute('aria-pressed', String(game.on)); b.lastElementChild.textContent = game.on ? 'Farm' : 'Cricket'; $('treat').disabled = game.on; if (paused) { paused = false; showPause(); } w.classList.remove('on'); wiping = false; }, 380);
+}
 const showPause = () => { $('pause').textContent = paused ? 'Play' : 'Pause'; if (ac) paused ? ac.suspend() : wake(); };
 $('pause').onclick = () => { paused = !paused; showPause(); }; showPause();
 $('sound').onclick = () => { sound = !sound; $('sound').setAttribute('aria-pressed', String(sound)); };
 
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-addEventListener('keydown', e => { const k = KEYS[e.code]; if (k && !e.metaKey && !e.ctrlKey) { if (!who) pick('bird'); held.add(k); e.preventDefault(); } else if (e.code === 'Space' && who && e.target.tagName !== 'BUTTON') { trick(cast.find(c => c.key === who), true); e.preventDefault(); } });
+addEventListener('keydown', e => { const k = KEYS[e.code]; if (game.on) return; if (k && !e.metaKey && !e.ctrlKey) { if (!who) pick('bird'); held.add(k); e.preventDefault(); } else if (e.code === 'Space' && who && e.target.tagName !== 'BUTTON') { trick(cast.find(c => c.key === who), true); e.preventDefault(); } });
 addEventListener('keyup', e => held.delete(KEYS[e.code])); addEventListener('blur', () => held.clear());
 
 const fingers = new Map(); let moved = 0, gap = 0; const ray = new THREE.Raycaster();
@@ -134,6 +143,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = clamp(cam.zoo
 function tap(x, y) {
   const b = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((x - b.left) / b.width * 2 - 1, 1 - (y - b.top) / b.height * 2), camera);
   let hit = null, near = 1e9; for (const c of cast) { const g = height(c.x, c.z), q = V(), d = Math.sqrt(ray.ray.distanceSqToSegment(V(c.x, g + .8, c.z), V(c.x, g + c.height - .6, c.z), q)), D = q.distanceTo(camera.position); if (d < 1.5 && D < near) { near = D; hit = c; } }
+  if (game.on) { if (hit) { speak(hit, hit.say); noise(hit.key); } return; }
   if (hit) return trick(hit, true);
   const p = ray.intersectObject(scene.getObjectByName('land'))[0]; if (!p || Math.hypot(p.point.x, p.point.z) > 60) return;
   const P = p.point; mark.position.set(P.x, height(P.x, P.z) + .12, P.z); mark.visible = true; mark.userData.t = 0;
@@ -149,15 +159,16 @@ function tick(now) {
 function advance(dt) {
   const go = paused ? 0 : dt; clock.value += go; const t = clock.value;
   if (go) {
-    if ((nextTreat -= go) <= 0) { if (cast.every(c => !c.goal && !c.tr && !c.free) && !held.size) treats(); else nextTreat = 4; }
-    const busy = cast.some(c => c.eat) || cast.every(c => c.goal || c.free > 0); if (!busy) parade.a -= parade.v * go / pathR(parade.a);
-    for (const c of cast) walk(c, go); potter(go, t); spin.forEach(f => f(t, go, parade.a + .2));
+    if (game.on) play(go, t); else if ((nextTreat -= go) <= 0) { if (cast.every(c => !c.goal && !c.tr && !c.free) && !held.size) treats(); else nextTreat = 4; }
+    const busy = game.on || cast.some(c => c.eat) || cast.every(c => c.goal || c.free > 0); if (!busy) parade.a -= parade.v * go / pathR(parade.a);
+    if (!game.on) for (const c of cast) walk(c, go);
+    potter(go, t); spin.forEach(f => f(t, go, parade.a + .2));
     for (const d of dust) if (d.t < 1) { d.t += go * 1.7; d.m.position.x += d.vx * go; d.m.position.z += d.vz * go; d.m.position.y += go * .8; d.m.scale.setScalar(Math.max(.01, Math.sin(Math.min(1, d.t) * Math.PI) * d.s)); if (d.t >= 1) d.m.visible = false; }
     for (const k of crumbs) if (k.t > 0) { k.t -= go; k.v.y -= 9 * go; k.m.position.addScaledVector(k.v, go); k.m.rotation.x += go * 7; k.m.rotation.z += go * 5; const y = height(k.m.position.x, k.m.position.z) + .06; if (k.m.position.y < y) { k.m.position.y = y; k.v.set(0, 0, 0); } k.m.scale.setScalar(Math.min(1, Math.max(.01, k.t * 3))); if (k.t <= 0) k.m.visible = false; }
     if (mark.visible) mark.rotation.y = Math.sin(t * 3) * .15;
   }
-  for (const c of cast) { c.root.position.set(c.x, height(c.x, c.z), c.z); c.root.rotation.y = c.yaw; if (go || !c.set) { c.pose(t, c.ph, c.w, c.tr, go, eating(Math.max(0, c.eat))); c.set = 1; } }
-  aim(dt); sun.target.position.copy(cam.at); sun.position.copy(cam.at).addScaledVector(SUN_DIR, 70);
+  for (const c of cast) { c.root.position.set(c.x, height(c.x, c.z), c.z); c.root.rotation.y = c.yaw; if (go || !c.set) { c.pose(t, c.ph, c.w, c.tr, go, eating(Math.max(0, c.eat)), c.act); c.set = 1; } }
+  if (game.on) holdBall(); aim(dt); sun.target.position.copy(cam.at); sun.position.copy(cam.at).addScaledVector(SUN_DIR, 70);
   if (talk) { talk.t -= go; const { c } = talk, b = $('say'); const up = c.height + (c.key === 'shoes' ? .9 : c.key === 'robot' ? 1.6 : .5), y = cam.yaw + cam.uy, off = c.key === 'robot' ? -.4 : .9; // beside the head, on the right of the screen
     tmp.set(c.x + Math.cos(y) * off, height(c.x, c.z) + up, c.z - Math.sin(y) * off).project(camera); b.style.transform = `translate(${clamp((tmp.x + 1) / 2 * W, 12, W - b.offsetWidth - 12)}px,${clamp((1 - tmp.y) / 2 * H - 30, 66, H - 220)}px) rotate(-4deg)`; b.hidden = talk.t <= 0 || tmp.z > 1; if (talk.t <= 0) talk = null; }
   renderer.render(scene, camera);

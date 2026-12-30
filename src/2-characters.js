@@ -59,10 +59,13 @@ function makeBird() {
   const puff = new THREE.Group(); me.add(puff); puff.add(new Kit().add(G.wire(scribble, .028, 200, true), INK.blueDeep, { line: BL }).mesh());
 
   const birdTreat = makeGaytime(1.3); me.add(birdTreat);
+  const birdCap = makeCap(.76); birdCap.position.set(-.04, .3, 0); birdCap.rotation.set(0, Math.PI / 2, 0); head.add(birdCap);
+  const birdBat = makeBat(.95, 1.75); birdBat.position.set(1.72, -1.14, 0); head.add(birdBat); // held in the beak
   const np = [V(), V(), V(), V(), V(), V()], tp = [V(), V(), V(), V(), V()];
   return {
-    key: 'bird', root, height: 5.4, radius: 2.4, speed: 2.5, stride: 1.75, say: 'HONK!', eyeY: 2.9, treat: birdTreat,
-    pose(t, ph, w, tr, dt, ea) {
+    key: 'bird', root, height: 5.4, radius: 2.4, speed: 2.5, stride: 1.75, say: 'HONK!', eyeY: 2.9, treat: birdTreat, cap: birdCap, bat: birdBat,
+    pose(t, ph, w, tr, dt, ea, act) {
+      const b22 = act ? 1 : 0, A = act ? act.bat : 0;
       const TAU = Math.PI * 2, hop = tr > 0 ? Math.abs(Math.sin(tr * TAU * 1.5)) * .55 * Math.min(1, tr * 4) : 0;
       const fb = Math.sin(ph * TAU * 2) * .07 * w + Math.sin(t * 2) * .02 + hop, rb = Math.sin(ph * TAU * 2 + 2.4) * .08 * w + Math.sin(t * 2 + 1) * .02 + hop * .7;
       front.pivot.position.y = front.y + fb; front.pivot.rotation.z = Math.sin(ph * TAU + .4) * .07 * w; front.pivot.rotation.x = Math.sin(ph * TAU) * .06 * w;
@@ -75,13 +78,14 @@ function makeBird() {
         l.tube.set([V(l.x, hipY, l.z), V(mix(l.x, mx, .7) + bend, mix(hipY, fy, .55) - grab * .35, mix(l.z, fz, .7)), V(fx - l.fx * .2, fy + mix(.22, -.02, grab), fz), V(fx, fy + .1, fz)]);
       }
       const peck = Math.sin(ph * TAU * 2 + .5) * .2 * w, look = mix(Math.sin(t * .7) * .25 * (1 - w * .6), -.52, ea.h), base = (fb + rb) / 2, up = tr > 0 ? Math.sin(tr * Math.PI) * .5 : 0, breathe = Math.sin(t * 1.6) * .03;
-      const hX = X(hx) + peck - up * .1, hY = Y(hy) + breathe + base * .5 + up + ea.h * .12 - ea.b * .42 + ea.chew * .025;
+      const hX = X(hx) + peck - up * .1 + b22 * 1.1, hY = Y(hy) + breathe + base * .5 + up + ea.h * .12 - ea.b * .42 + ea.chew * .025 - b22 * .12 + b22 * Math.abs(Math.sin(A)) * .25, hZ = look * .3 * (1 - b22) - b22 * Math.sin(A) * .75;
       np[0].set(X(858), Y(712) + base, 0); np[1].set(X(835), Y(600) + base, 0); np[2].set(X(826) + peck * .15, Y(500) + base * .8, look * .05);
-      np[3].set(X(838) + peck * .4, Y(400) + base * .6 + up * .4, look * .15); np[4].set(X(872) + peck * .8, mix(Y(300), hY - .5, .5), look * .25); np[5].set(hX - .02, hY - .12, look * .3);
+      np[3].set(X(838) + peck * .4, Y(400) + base * .6 + up * .4, look * .15); np[4].set(X(872) + peck * .8, mix(Y(300), hY - .5, .5), mix(look * .25, hZ * .7, b22)); np[5].set(hX - .02, hY - .12, hZ);
       neck.set(np);
-      head.position.set(hX, hY, look * .3); head.rotation.set(0, -look, Math.sin(ph * TAU * 2 + 1) * .05 * w + up * .35 + ea.open * .12 - ea.b * .12);
+      head.position.set(hX, hY, hZ); head.rotation.set(b22 * A * .3, mix(-look, .32, b22), Math.sin(ph * TAU * 2 + 1) * .05 * w + up * .35 + ea.open * .12 - ea.b * .12);
       const honk = tr > 0 ? Math.max(0, Math.sin(tr * TAU * 1.5)) : 0, blink = (t * .37 % 1) > .965 ? .12 : 1;
       beakTop.rotation.z = -.5 + honk * .22 + ea.open * .2; beakLow.rotation.z = -.56 - honk * .4 - ea.open * .4 - Math.max(0, ea.chew) * .14 + ea.b * .05;
+      if (b22) { birdBat.rotation.set(A * .7, 0, -head.rotation.z); beakTop.rotation.z = -.5; beakLow.rotation.z = -.6; }
       eyes.forEach((e, i) => { e.scale.y = blink; brows[i].position.y = (hy - 158) * k + honk * .12 + Math.max(0, Math.sin(t * .9 + i * 2.6) - .8) * .35; });
       const wag = t * (tr > 0 ? 16 : 8), a = .22 + .1 * w, tx = X(1360), ty = Y(735) + rb;
       for (let i = 0; i < 5; i++) { const q = i / 4; tp[i].set(tx - q * 1.18 + (i ? 0 : .3), ty - q * .22 + Math.sin(wag * .5 - q * 3) * .07 * q + (i % 2 ? .05 : -.02), Math.sin(wag - q * 2.2) * a * q * 2); }
@@ -129,12 +133,15 @@ function makeShoes() {
   const arc = []; for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; arc.push([Math.cos(a) * .135, Math.sin(a) * .13 - .06, -Math.pow(Math.cos(a), 2) * .035]); }
   mouth.add(new Kit().add(G.wire(arc, .027, 20), INK.greenLine).mesh({ line: null }));
   let smile = 0; const shoeTreat = makeGaytime(.82); root.add(shoeTreat);
+  const shoeCap = makeCap(.32); shoeCap.position.set(0, .62, -.02); shoeCap.rotation.x = -.12; head.add(shoeCap);
+  const shoeBat = makeBat(1.75, 1.95); shoeBat.children[0].rotation.y = Math.PI / 2; root.add(shoeBat); // comically long, so it reaches the ground
   return {
-    key: 'shoes', root, height: 5.7, radius: 2.3, speed: 2.5, stride: 3.5, say: 'BOING!', eyeY: 2.9, stomp: 1, treat: shoeTreat,
-    pose(t, ph, w, tr, dt, ea) {
+    key: 'shoes', root, height: 5.7, radius: 2.3, speed: 2.5, stride: 3.5, say: 'BOING!', eyeY: 2.9, stomp: 1, treat: shoeTreat, cap: shoeCap, bat: shoeBat,
+    pose(t, ph, w, tr, dt, ea, act) {
+      const b22 = act ? 1 : 0, A = act ? act.bat : 0;
       const TAU = Math.PI * 2, jump = tr > 0 ? Math.max(0, Math.sin(tr * Math.PI * 1.25 - .5)) * 1.7 : 0, squat = tr > 0 ? Math.max(0, Math.cos(tr * Math.PI * 2.5)) * .5 * Math.min(1, tr * 6) : 0;
       const sway = Math.cos((ph - .03) * TAU) * .5 * w + Math.sin(t * 1.1) * .06 * (1 - w), dip = Math.abs(Math.sin(ph * TAU)) * .16 * w;
-      const px = -sway, py = 3.72 - dip - squat + jump * .92, pz = Math.sin(ph * TAU * 2) * .08 * w;
+      const px = -sway + b22 * Math.sin(A) * .3, py = 3.72 - dip - squat + jump * .92, pz = Math.sin(ph * TAU * 2) * .08 * w;
       shoes.forEach(({ g, s }, i) => {
         const f = step(ph + i * .5, this.stride * .56 * w, .85 * w, .58), x = s * 1.0, y = f.y + jump;
         g.position.set(x, y, f.z - .15); g.rotation.set(0, s * .98, 0, 'YXZ'); g.rotation.x = -f.up * .5 - jump * .15;
@@ -144,16 +151,20 @@ function makeShoes() {
       const lag = Math.cos((ph - .13) * TAU) * .34 * w, nod = Math.sin(ph * TAU * 2 - .9) * .07 * w;
       const hx = px - lag * .45 + Math.sin(t * 1.3) * .05, hy = py + 1.0 + jump * .06, hz = pz + nod + .02;
       body.set([V(px, py - .08, pz), V(px, py + .38, pz), V(mix(px, hx, .45), py + .72, mix(pz, hz, .5)), V(hx, hy, hz)]);
-      head.position.set(hx, hy - .08, hz); head.rotation.set(nod * 1.2 + ea.b * .1, Math.sin(t * .6) * .3 * (1 - w * .5) * (1 - ea.h), lag * .5 + ea.chew * .05);
+      head.position.set(hx, hy - .08, hz); head.rotation.set(nod * 1.2 + ea.b * .1, Math.sin(t * .6) * .3 * (1 - w * .5) * (1 - ea.h) * (1 - b22) + b22 * .75, lag * .5 + ea.chew * .05);
       const fling = tr > 0 ? Math.sin(tr * Math.PI) : 0;
       arms.forEach(({ tube, hand, s }) => {
         const sw = Math.sin(ph * TAU + (s > 0 ? 0 : Math.PI)) * .26 * w, grab = s > 0 ? ea.h : 0, lift = ea.dn * .18;
         const hX = mix(px + s * (.62 - fling * .1), hx + mix(.6, .13, ea.b), grab), hY = mix(py + .42 + Math.sin(t * 2.3 + s) * .04 + fling * .5 + w * .06, hy + mix(-.32, -.56, ea.b) + lift, grab), hZ = mix(pz + sw + .06, hz + mix(.34, .46, ea.b), grab);
         if (grab) { shoeTreat.position.set(hX, hY, hZ); shoeTreat.rotation.set(-.12, 0, mix(-.12, .06, ea.b)); }
+        if (b22) { // both hands on the bat
+          const gx = px + Math.sin(A) * .55, gy = py + .3 + Math.max(0, Math.abs(A) - .6) * .3, gz = 1.35; shoeBat.position.set(gx, gy, gz); shoeBat.rotation.z = A; const d = s > 0 ? .02 : .3, x = gx + Math.sin(A) * d, y = gy - Math.cos(A) * d;
+          tube.set([V(px + s * .08, py + .42, pz), V(mix(px + s * .45, gx + s * .2, .5), mix(py + .3, y, .5) - .08, mix(pz, gz, .55)), V(x, y, gz - .1)]); hand.position.set(x, y, gz - .08); hand.rotation.set(0, -Math.PI / 2, 0); return;
+        }
         tube.set([V(px + s * .08, py + .42, pz), V(px + s * .33, py + .33 + fling * .15, pz + sw * .4), V(hX, hY, hZ)]);
         hand.position.set(hX, hY, hZ); hand.rotation.set(0, s > 0 ? -sw : Math.PI + sw, .35 + fling * .6);
       });
-      smile = mix(smile, tr > 0 || ea.h > .3 ? 1 : 0, Math.min(1, dt * 10)); mouth.scale.y = (mix(1, -1.15, smile) || .01) * (1 + ea.open * .7 + ea.chew * .15); // the frown flips when you tap
+      smile = mix(smile, tr > 0 || ea.h > .3 || A > .4 ? 1 : 0, Math.min(1, dt * 10)); mouth.scale.y = (mix(1, -1.15, smile) || .01) * (1 + ea.open * .7 + ea.chew * .15); // the frown flips when you tap
     },
   };
 }
@@ -202,9 +213,10 @@ function makeRobot() {
   const hip = new Kit().add(sheet(-.52, .16, .66, .64, .72), INK.green, { line: GL }).mesh(); root.add(hip);
   const cuffs = [.44, 1.12].map((r, i) => { const m = new Kit().add(G.tube(r, r, .1, 24), INK.greenDeep, { s: [1, 1, i ? .75 : 1], line: GL }).mesh(); root.add(m); return m; });
   const on = new THREE.Color('#ffd84a'), off = new THREE.Color(INK.paper), full = new THREE.Color(OD), at = V(), botTreat = makeGaytime(1.2); root.add(botTreat);
+  const botCap = makeCap(.29); botCap.position.set(0, .22, -.01); head.add(botCap);
   return {
-    key: 'robot', root, height: 8.6, radius: 2.3, speed: 2.5, stride: 5.2, say: 'BEEP BOOP!', eyeY: 4.9, stomp: 1.2, treat: botTreat,
-    pose(t, ph, w, tr, dt, ea) {
+    key: 'robot', root, height: 8.6, radius: 2.3, speed: 2.5, stride: 5.2, say: 'BEEP BOOP!', eyeY: 4.9, stomp: 1.2, treat: botTreat, cap: botCap, claw: arms[1].hand,
+    pose(t, ph, w, tr, dt, ea, act) {
       const TAU = Math.PI * 2, cheer = tr > 0 ? Math.sin(Math.min(1, tr * 1.1) * Math.PI) : 0;
       const sway = Math.cos((ph - .05) * TAU) * .32 * w, dip = Math.abs(Math.sin(ph * TAU)) * .2 * w, py = 5.85 - dip + cheer * .1, px = .12 - sway, lean = sway * .1;
       const f0 = step(ph, this.stride * .56 * w, 1.0 * w, .6), f1 = step(ph + .5, this.stride * .56 * w, .85 * w, .6);
@@ -221,9 +233,14 @@ function makeRobot() {
         const hx = mix(px + s * (1.36 + cheer * .15), px + mix(.75, .2, ea.b), grab), hy = mix(py + 1.02 + wave + Math.sin(t * 1.5 + s) * .04, py + mix(.85, .98, ea.b), grab), hz = mix(sw, mix(1.35, 1.66, ea.b) - ea.dn * .26 * ea.b, grab);
         tube.set([V(sx, sy, 0), V(px + s * .82, py + 1.9 + cheer * .3 - grab * .15, sw * .25 + grab * .3), V(px + s * 1.2 - grab * .1, py + 1.5 + wave * .55 - grab * .3, sw * .7 + grab * .85), V(hx, hy, hz)]);
         if (grab) { botTreat.position.set(hx, hy, hz + .05); botTreat.rotation.set(mix(-.25, -1.38, ea.b), 0, mix(-.1, 0, ea.b)); }
+        if (act && s > 0 && act.armW) { // over the top it goes
+          const th = act.arm, k = act.armW, L = 2.05, ty = -Math.cos(th), tz = -Math.sin(th), fx = mix(hx, px + .62, k), fy = mix(hy, sy + ty * L, k), fz = mix(hz, tz * L, k);
+          tube.set([V(sx, sy, 0), V(mix(px + .82, px + .62, k), mix(py + 1.9, sy + ty * .7, k), mix(sw * .25, tz * .7, k)), V(mix(px + 1.2, px + .68, k), mix(py + 1.5, sy + ty * 1.4, k), mix(sw * .7, tz * 1.4, k)), V(fx, fy, fz)]);
+          hand.position.set(fx, fy + ty * .05 * k, fz + tz * .05 * k); hand.rotation.set(mix(-sw * .5, th, k), 0, .45 * (1 - k)); return;
+        }
         hand.position.set(hx + s * .04, hy - .06 * (1 - cheer) + cheer * .06, hz); hand.rotation.set(-sw * .5, 0, s * (.45 + cheer * 2.4));
       });
-      head.rotation.y = Math.sin(t * .8) * .5 + (tr > 0 ? smooth(0, 1, tr) * TAU : 0);
+      head.rotation.y = Math.sin(t * .8) * (act ? .1 : .5) + (tr > 0 ? smooth(0, 1, tr) * TAU : 0);
       pupil.position.set(mix(Math.sin(t * 1.3) * .05, .03, ea.h), mix(.15 + Math.sin(t * .9) * .03, .095, ea.h), .268);
       lamps.forEach((m, i) => { const lit = tr > 0 || ea.chew ? Math.sin(t * 22 + i * 1.4) > 0 : Math.floor(t * 2.2) % 6 === i; m.material.color.copy(lit ? on : i === 0 ? full : off); });
     },

@@ -35,7 +35,8 @@ const ramp = (() => { // soft picture-book shading in three flat steps
   const t = new THREE.DataTexture(new Uint8Array([120, 120, 175, 235, 235, 255, 255, 255]), 8, 1, THREE.RedFormat);
   t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
 })();
-const clock = { value: 0 };
+const clock = { value: 0 }, oval = { value: 0 }; // oval: 1 while the middle of the farm is a cricket ground
+let cricketKit = false; const inner = []; // things inside the path, put away during cricket
 
 function crayon({ grain = .55, sway = 0, side = THREE.FrontSide } = {}) {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side });
@@ -127,12 +128,12 @@ function inked(geo, { mat = MAT.solid, line = MAT.line, shadow = true, get = tru
 function crowd(geo, spots, { mat = MAT.solid, line = MAT.line, shadow = true, get = true } = {}) {
   // Split into slices round the farm, so slices out of view cost nothing to draw.
   const out = new THREE.Group(), o = new THREE.Object3D(), slices = {};
-  for (const s of spots) (slices[Math.floor((Math.atan2(s.z, s.x) + Math.PI) / Math.PI * 4.99)] ||= []).push(s);
-  for (const spots of Object.values(slices)) for (const mt of [mat, line]) {
+  for (const s of spots) { const r = Math.hypot(s.x, s.z), a = Math.atan2(s.z, s.x); (slices[Math.floor((a + Math.PI) / Math.PI * 4.99) + (r < 30 && r < pathR(a) + 3 ? 'in' : '')] ||= []).push(s); }
+  for (const [k, spots] of Object.entries(slices)) for (const mt of [mat, line]) {
     if (!mt) continue;
     const im = new THREE.InstancedMesh(geo, mt, spots.length);
     spots.forEach((s, i) => { o.position.set(s.x, s.y, s.z); o.rotation.set(s.tx || 0, s.r || 0, 0); o.scale.setScalar(s.s || 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
-    im.castShadow = shadow && mt === mat; im.receiveShadow = get && mt === mat; im.computeBoundingSphere(); im.boundingSphere.radius += 1; out.add(im);
+    im.castShadow = shadow && mt === mat; im.receiveShadow = get && mt === mat; im.computeBoundingSphere(); im.boundingSphere.radius += 1; out.add(im); if (!cricketKit && k.endsWith('in')) inner.push(im);
   }
   return out;
 }

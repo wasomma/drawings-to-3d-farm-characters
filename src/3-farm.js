@@ -20,7 +20,7 @@ const ridge = a => 7 + 4 * Math.sin(3 * a + 1) + 3 * Math.sin(5 * a + 2.2) + 2 *
 function height(x, z) {
   const r = Math.hypot(x, z), a = Math.atan2(z, x), pd = Math.hypot(x - POND.x, z - POND.z);
   const h = .45 * Math.sin(x * .11 + 1) * Math.cos(z * .09) + smooth(54, 104, r) * ridge(a) + smooth(100, 150, r) * (8 + 7 * Math.sin(4 * a + .5));
-  return h - 1.3 * (1 - smooth(POND.r - 3, POND.r + 1.2, pd));
+  const y = h - 1.3 * (1 - smooth(POND.r - 3, POND.r + 1.2, pd)); return oval.value ? y * smooth(23, 29, r) : y;
 }
 
 // Ground: painted in the shader so edges stay crisp and waxy up close.
@@ -31,10 +31,10 @@ function height(x, z) {
   const m = new THREE.MeshToonMaterial({ gradientMap: ramp });
   const f = n => n.toFixed(3);
   m.onBeforeCompile = s => {
-    s.uniforms.tCray = { value: crayTex };
+    s.uniforms.tCray = { value: crayTex }; s.uniforms.uOval = oval;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = position.xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform sampler2D tCray; varying vec2 vG;
+      uniform sampler2D tCray; uniform float uOval; varying vec2 vG;
       vec3 C(float r, float g, float b){ return pow(vec3(r,g,b)/255., vec3(2.2)); }
       float seg(vec2 p, vec2 a, vec2 b){ vec2 q=p-a, d=b-a; return length(q - d*clamp(dot(q,d)/dot(d,d),0.,1.)); }`)
       .replace('#include <color_fragment>', `
@@ -61,6 +61,12 @@ function height(x, z) {
         c = mix(dirt, c, smoothstep(-.08,.08,d)); c = mix(C(168.,128.,78.), c, smoothstep(.0,.16,abs(d - .02)));
         // sandy pond edge
         float pd = length(vG - vec2(${f(POND.x)},${f(POND.z)})) - ${f(POND.r + .1)} + wob*.5; c = mix(C(238.,214.,150.), c, smoothstep(-.1,.1,pd));
+        if (uOval > .5) { // mown oval, straw-coloured pitch and white creases
+          vec2 q = vec2(dot(vG, vec2(cos(-.35), sin(-.35))), dot(vG, vec2(sin(-.35), -cos(-.35))));
+          vec3 o = mix(C(104.,184.,92.), C(140.,208.,112.), smoothstep(-.12,.12, sin(q.x*.785) + wob*.12)); o = mix(o, C(126.,196.,104.), smoothstep(22.6,22.9,R + wob*.2));
+          float pt = max(abs(q.x) - 10.6, abs(q.y) - 1.75) + wob*.22; o = mix(mix(C(232.,208.,146.), C(214.,184.,120.), smoothstep(.3,.6,mid)), o, smoothstep(-.06,.06,pt));
+          float cr = min(max(abs(abs(q.x)-8.5)-.07, abs(q.y)-1.75), max(abs(abs(q.x)-6.7)-.07, abs(q.y)-2.6)); cr = min(cr, max(abs(abs(q.y)-1.75)-.07, abs(abs(q.x)-8.3)-1.6));
+          o = mix(vec3(1.), o, smoothstep(-.02,.05,cr + wob*.035)); c = mix(o, c, smoothstep(-.1,.1, R - pr - 3.2 + wob*.4)); }
         diffuseColor.rgb = mix(c*(1.05-.1*(1.-fine)), vec3(1.,.98,.9), smoothstep(.42,.98,fine)*.4);`);
   };
   const land = new THREE.Mesh(g, m); land.receiveShadow = true; land.name = 'land'; scene.add(land);
@@ -225,10 +231,10 @@ const waterY = height(POND.x + POND.r + 2, POND.z) - .5;
     fragmentShader: `varying vec2 v; uniform sampler2D t; uniform float uT; void main(){ float r = length(v), w = texture2D(t, v*.11 + vec2(uT*.006,0.)).r;
       float rip = sin(r*3.2 - uT*1.1 + w*2.5 + sin(atan(v.y,v.x)*3.)*1.2); vec3 c = mix(vec3(.33,.68,.88), vec3(.45,.77,.93), smoothstep(-.3,.5,sin(v.x*.5+v.y*.4+w)));
       c = mix(c, vec3(.88,.97,1.), smoothstep(.93,.99,rip)*.8); c = mix(c, vec3(1.), smoothstep(.45,1.,w)*.4); gl_FragColor = vec4(c,1.); }`,
-  })); w.position.set(POND.x, waterY, POND.z); scene.add(w);
+  })); w.position.set(POND.x, waterY, POND.z); scene.add(w); inner.push(w);
   const pad = new Kit().add(new THREE.CylinderGeometry(.75, .75, .08, 18, 1, false, .3, 5.7), '#5fb35e'); scene.add(crowd(pad.geo(), [[3, 4.5], [4.2, 3.2], [-4.6, -3.4], [-3.4, -4.4], [-5.4, -1.8]].map(([x, z]) => ({ x: POND.x + x, y: waterY + .05, z: POND.z + z, s: rnd(.8, 1.2), r: rnd(6) }))));
   const duck = s => { const c = s > .8 ? '#fffdf5' : '#ffdc4d', L = s > .8 ? '#8a7f78' : undefined; const m = new Kit().add(G.ball(.7, 16, 12), c, { p: [0, .3, 0], s: [.75, .6, 1.1], line: L }).add(G.cone(.3, .6, 10), c, { p: [0, .5, -.8], r: [-1, 0, 0], line: L }).add(G.ball(.36, 14, 10), c, { p: [0, 1, .55], line: L }).add(G.tube(.2, .28, .6, 10), c, { p: [0, .65, .5], line: L }).add(G.ball(.2, 10, 8), '#f58b2e', { p: [0, .93, .95], s: [1, .45, 1.2] }).add(G.ball(.06, 8, 6), '#3a3340', { p: [.2, 1.1, .8] }).add(G.ball(.06, 8, 6), '#3a3340', { p: [-.2, 1.1, .8] }).mesh(); m.scale.setScalar(s); scene.add(m); return m; };
-  const ducks = [1.15, 1.05, .55, .55, .5].map(duck);
+  const ducks = [1.15, 1.05, .55, .55, .5].map(duck); inner.push(...ducks);
   spin.push(t => ducks.forEach((d, i) => { const a = -t * .16 + [0, .5, .95, 1.22, 1.48][i], r = 4.6 + Math.sin(a * 2) * .7; d.position.set(POND.x + Math.cos(a) * r, waterY - .06 + Math.sin(t * 2 + i) * .04, POND.z + Math.sin(a) * r); d.rotation.set(0, Math.PI - a, Math.sin(t * 2.4 + i) * .06); }));
 }
 // Animals that potter about
